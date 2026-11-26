@@ -292,9 +292,8 @@ public sealed unsafe class Gamepad : IDisposable
     {
         var native = SDL_GetGamepadMapping(Handle);
         if (native == null) return null;
-        var result = Marshal.PtrToStringUTF8((nint)native);
-        SDL_free(native);
-        return result;
+        try { return Marshal.PtrToStringUTF8((nint)native); }
+        finally { SDL_free(native); }
     }
 
     /// <summary>Gets the mapping string for a device GUID, or null if none.</summary>
@@ -302,9 +301,8 @@ public sealed unsafe class Gamepad : IDisposable
     {
         var native = SDL_GetGamepadMappingForGUID(guid.ToNative());
         if (native == null) return null;
-        var result = Marshal.PtrToStringUTF8((nint)native);
-        SDL_free(native);
-        return result;
+        try { return Marshal.PtrToStringUTF8((nint)native); }
+        finally { SDL_free(native); }
     }
 
     /// <summary>Gets the mapping string for a gamepad instance ID, or null if none.</summary>
@@ -312,9 +310,8 @@ public sealed unsafe class Gamepad : IDisposable
     {
         var native = SDL_GetGamepadMappingForID(new Native.SDL_JoystickID(id));
         if (native == null) return null;
-        var result = Marshal.PtrToStringUTF8((nint)native);
-        SDL_free(native);
-        return result;
+        try { return Marshal.PtrToStringUTF8((nint)native); }
+        finally { SDL_free(native); }
     }
 
     /// <summary>Sets or clears (null) the mapping for a joystick instance ID.</summary>

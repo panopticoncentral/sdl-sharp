@@ -973,7 +973,7 @@ logging, and bridge SDL's own output via SdlLog.SetOutputFunction.
 | SDL_SetLogPriorityPrefix | function | Log.SDL_SetLogPriorityPrefix | SdlLog.SetPriorityPrefix |  |
 | SDL_LogOutputFunction | callback | Log.SDL_SetLogOutputFunction (delegate* param) | SdlLog.SetOutputFunction (Action delegate) | |
 | SDL_SetLogOutputFunction | function | Log.SDL_SetLogOutputFunction | SdlLog.SetOutputFunction |  |
-| SDL_GetLogOutputFunction | function | - | - | niche: function pointer retrieval, rarely needed |
+| SDL_GetLogOutputFunction | function | Log.SDL_GetLogOutputFunction | - | Inspect the installed native log callback and userdata |
 | SDL_GetDefaultLogOutputFunction | function | Log.SDL_GetDefaultLogOutputFunction | [SdlLog](src/SdlSharp/SdlLog.cs) | Implemented; see managed source for ownership and lifetime contracts. |
 | SDL_Log | function | - | - | Variadic: documented skip (varargs ABI — see header note and Native/Log.cs) |
 | SDL_LogTrace | function | - | - | Variadic: documented skip (varargs ABI) |

@@ -32,6 +32,17 @@ public readonly record struct WavData(AudioSpec Spec, byte[] Data)
             SDL_free(audioBuf);
         }
     }
+    /// <summary>Decodes a WAV from memory.</summary>
+    public static unsafe WavData Load(ReadOnlySpan<byte> encoded)
+    {
+        if (encoded.IsEmpty) throw new ArgumentException("Encoded data is empty.", nameof(encoded));
+        fixed (byte* data = encoded)
+        {
+            using var stream = new UnmanagedMemoryStream(data, encoded.Length);
+            return Load(stream);
+        }
+    }
+
     /// <summary>Loads a WAV from a managed stream, leaving it open.</summary>
     public static unsafe WavData Load(Stream stream)
     {

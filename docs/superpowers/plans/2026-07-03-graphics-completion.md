@@ -8,7 +8,7 @@
 
 **Tech Stack:** C# 13 / .NET 10, LibraryImport P/Invoke.
 
-**Header truth:** `/Users/paulv/Projects/SDL/include/SDL3/SDL_{video,surface,render}.h`. The audit (`audit/sdl3-coverage-2026-07.json`) guides but the header wins (phase 8 precedent). Binding boilerplate recipe, typed-ID conventions, doc conventions (no-throw sentinels, throw-on-unsupported, -1/null both-direction semantics), and gates (zero-warning `dotnet build SdlSharp.slnx` per task; commit per task; NO Co-Authored-By) all as in the phase 8 plan.
+**Header truth:** `../SDL/include/SDL3/SDL_{video,surface,render}.h`. The audit (`audit/sdl3-coverage-2026-07.json`) guides but the header wins (phase 8 precedent). Binding boilerplate recipe, typed-ID conventions, doc conventions (no-throw sentinels, throw-on-unsupported, -1/null both-direction semantics), and gates (zero-warning `dotnet build SdlSharp.slnx` per task; commit per task; NO Co-Authored-By) all as in the phase 8 plan.
 
 **Pre-verified header facts (from plan-time inspection — re-verify while implementing):**
 - `SDL_RotateSurface(SDL_Surface*, float angle)` → new `SDL_Surface*` (float degrees).

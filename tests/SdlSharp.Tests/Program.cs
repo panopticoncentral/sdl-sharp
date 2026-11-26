@@ -3,6 +3,12 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using SdlSharp;
 
+if (args is ["--abi", var output])
+{
+    AbiMetadata.Write(output);
+    return 0;
+}
+
 if (args.Length is < 1 or > 2) throw new ArgumentException("Pass the output of the native ABI probe compiled against SDL 3.4.18 headers, then an optional native SDL library path.");
 var assembly = typeof(Application).Assembly;
 int checks = 0, failures = 0;
@@ -41,10 +47,15 @@ var library = NativeLibrary.Load(nativePath);
 NativeLibrary.SetDllImportResolver(assembly, (name, _, _) => name == "SDL3" ? library : 0);
 var exports = new HashSet<string>();
 foreach (var type in assembly.GetTypes().Where(t => t.Namespace == "SdlSharp.Native"))
-foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
+foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
 {
     var import = method.GetCustomAttribute<LibraryImportAttribute>();
-    if (import != null && exports.Add(import.EntryPoint ?? method.Name)) Check(NativeLibrary.TryGetExport(library, import.EntryPoint ?? method.Name, out _), $"Missing export {import.EntryPoint}");
+    if (import == null) continue;
+    Check(method.GetCustomAttribute<UnmanagedCallConvAttribute>()?.CallConvs?.Contains(typeof(CallConvCdecl)) == true, $"Missing Cdecl on {method.Name}");
+    foreach (var parameter in method.GetParameters().Append(method.ReturnParameter))
+        if (parameter.ParameterType == typeof(bool))
+            Check(parameter.GetCustomAttribute<MarshalAsAttribute>()?.Value == UnmanagedType.U1, $"Incorrect bool width on {method.Name}");
+    if (exports.Add(import.EntryPoint ?? method.Name)) Check(NativeLibrary.TryGetExport(library, import.EntryPoint ?? method.Name, out _), $"Missing export {import.EntryPoint}");
 }
 Check(Sdl.Version == new Version(3,4,18), $"Wrong SDL version: {Sdl.Version}");
 Console.WriteLine($"SDL ABI/export checks: {checks}, failures: {failures} ({RuntimeInformation.ProcessArchitecture}).");

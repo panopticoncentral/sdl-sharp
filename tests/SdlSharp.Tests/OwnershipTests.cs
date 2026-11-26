@@ -16,6 +16,7 @@ internal static unsafe class OwnershipTests
         }
         SdlHints.Set(HintNames.VideoDriver, "dummy");
         SdlHints.Set(HintNames.AudioDriver, "dummy");
+        string? originalName = null;
         Application? oldApplication = null;
         var staleQuitHandlerCalls = 0;
         using (var app = new Application(InitFlags.Video | InitFlags.Audio | InitFlags.Joystick | InitFlags.Events))
@@ -200,17 +201,21 @@ internal static unsafe class OwnershipTests
 
             Clipboard.Text = "héllo";
             check(Clipboard.Text == "héllo", "UTF8 clipboard text copied and freed");
+            var releasedOffers = 0;
             for (var i = 0; i < 3; i++)
             {
                 var value = (byte)i;
-                Clipboard.SetData(_ => new[] { value }, "application/x-sdl-sharp-test");
+                Clipboard.SetData(type => { if (type == null) releasedOffers++; return new[] { value }; }, "application/x-sdl-sharp-test");
                 check(Clipboard.GetData("application/x-sdl-sharp-test").SequenceEqual(new[] { value }), "Replacing clipboard offer preserves new registration");
             }
             Clipboard.ClearData();
+            check(releasedOffers == 3, "Each replaced or cleared clipboard offer receives one cleanup");
             using (var stream = AudioStream.Create(new(AudioFormat.F32, 2, 48000), new(AudioFormat.F32, 2, 48000)))
             {
                 Throws<ArgumentException>(() => stream.PutPlanarData([new byte[4], new byte[4]], 2), "Short planar audio rejected");
                 Throws<ArgumentException>(() => stream.PutPlanarData([new byte[8]], 2), "Planar channel mismatch rejected");
+                stream.PutPlanarData([[], []], 0);
+                check(stream.Queued == 0, "Empty planar submission leaves the queue empty");
                 using (var locked = stream.Lock())
                 {
                     Throws<InvalidOperationException>(stream.Dispose, "Audio lock retains stream");
@@ -231,6 +236,8 @@ internal static unsafe class OwnershipTests
                 Joystick.Update();
                 check(joystick.Device.GetAxis(0) == 1234 && joystick.Device.GetButton(1), "Virtual joystick input round trip");
             }
+            originalName = Keyboard.GetScancodeName(Scancode.A);
+            Keyboard.SetScancodeName(Scancode.A, "first-a");
             Keyboard.SetScancodeName(Scancode.A, "test-a");
             check(Keyboard.GetScancodeName(Scancode.A) == "test-a", "Scancode name storage persists");
             check(Keyboard.GetScancodeFromName("test-a") == Scancode.A, "Scancode lookup");
@@ -289,6 +296,7 @@ internal static unsafe class OwnershipTests
             SyntheticGpu(check, Throws<InvalidOperationException>, Throws<ObjectDisposedException>, Throws<ArgumentException>);
         }
         using var nextApp = new Application(InitFlags.Events);
+        check(Keyboard.GetScancodeName(Scancode.A) == originalName, "Scancode override ends with its session");
         oldApplication.Dispose();
         check(Application.WasInit(InitFlags.Events) == InitFlags.Events, "Old application disposal cannot quit a new session");
         var quit = new N.SDL_Event { type = (uint)N.SDL_EventType.SDL_EVENT_QUIT };

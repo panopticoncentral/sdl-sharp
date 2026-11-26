@@ -22,6 +22,9 @@ public static unsafe class Sdl
         }
     }
 
+    /// <summary>Retrieves the next exception caught by an SDL callback, if one is pending.</summary>
+    public static bool TryDequeueCallbackException(out Exception? exception) => CallbackErrors.TryDequeue(out exception);
+
     /// <summary>Gets the source revision of the SDL library in use, or null if unavailable.</summary>
     public static string? Revision => Marshal.PtrToStringUTF8((nint)SDL_GetRevision());
 }

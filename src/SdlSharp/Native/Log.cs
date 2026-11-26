@@ -9,8 +9,6 @@ namespace SdlSharp.Native;
 // not portably callable from .NET (on Apple arm64 variadic args use the stack,
 // fixed-signature P/Invoke uses registers). Use .NET logging and bridge SDL's own
 // output via SDL_SetLogOutputFunction.
-// Also deferred: SDL_GetDefaultLogOutputFunction, SDL_GetLogOutputFunction
-// (function pointer retrieval — rarely needed).
 
 /// <summary>
 /// SDL log categories.
@@ -102,6 +100,12 @@ public static partial class Log
     public static unsafe partial void SDL_SetLogOutputFunction(
         delegate* unmanaged[Cdecl]<void*, int, SDL_LogPriority, byte*, void> callback,
         void* userdata);
+
+    /// <summary>Gets the installed logging function and its userdata.</summary>
+    [LibraryImport(Common.Sdl3, EntryPoint = "SDL_GetLogOutputFunction")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static unsafe partial void SDL_GetLogOutputFunction(delegate* unmanaged[Cdecl]<void*, int, SDL_LogPriority, byte*, void>* callback, void** userdata);
+
     /// <summary>Gets SDL's default logging function.</summary>
     [LibraryImport(Common.Sdl3, EntryPoint = "SDL_GetDefaultLogOutputFunction")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

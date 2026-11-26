@@ -25,7 +25,7 @@ public readonly record struct Rectangle(int X, int Y, int W, int H)
     /// Whether the given point is inside this rectangle.
     /// </summary>
     public bool Contains(Point p) =>
-        p.X >= X && p.X < X + W && p.Y >= Y && p.Y < Y + H;
+        p.X >= X && p.X < (long)X + W && p.Y >= Y && p.Y < (long)Y + H;
 
     /// <summary>
     /// Whether this rectangle intersects with another.

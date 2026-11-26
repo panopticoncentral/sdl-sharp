@@ -19,7 +19,7 @@
 **Files:**
 - Modify: `src/SdlSharp/Native/Haptic.cs`
 
-Header facts (verified against `/Users/paulv/Projects/SDL/include/SDL3/SDL_haptic.h`):
+Header facts (verified against `../SDL/include/SDL3/SDL_haptic.h`):
 - `typedef Uint16 SDL_HapticEffectType;` `typedef Uint8 SDL_HapticDirectionType;` `typedef int SDL_HapticEffectID;` (−1 = error from `SDL_CreateHapticEffect`)
 - Effect-type bits: CONSTANT 1u<<0, SINE 1u<<1, SQUARE 1u<<2, TRIANGLE 1u<<3, SAWTOOTHUP 1u<<4, SAWTOOTHDOWN 1u<<5, RAMP 1u<<6, SPRING 1u<<7, DAMPER 1u<<8, INERTIA 1u<<9, FRICTION 1u<<10, LEFTRIGHT 1u<<11, CUSTOM 1u<<15; feature bits GAIN 1u<<16, AUTOCENTER 1u<<17, STATUS 1u<<18, PAUSE 1u<<19; directions POLAR 0, CARTESIAN 1, SPHERICAL 2, STEERING_AXIS 3; `SDL_HAPTIC_INFINITY` 4294967295U.
 
@@ -1056,7 +1056,7 @@ git commit -m "Add HapticEffect handle and complete managed haptic surface"
 **Files:**
 - Create: `src/SdlSharp/Native/Tray.cs`
 
-All 23 prototypes were verified against `/Users/paulv/Projects/SDL/include/SDL3/SDL_tray.h`. `SDL_TrayCallback` = `void(void* userdata, SDL_TrayEntry* entry)`.
+All 23 prototypes were verified against `../SDL/include/SDL3/SDL_tray.h`. `SDL_TrayCallback` = `void(void* userdata, SDL_TrayEntry* entry)`.
 
 - [ ] **Step 1: Create the file:**
 
@@ -1728,7 +1728,7 @@ public static partial class SdlSystem
 }
 ```
 
-Verify the `SDL_Sandbox` enum values against `/Users/paulv/Projects/SDL/include/SDL3/SDL_system.h` (confirmed at plan time: NONE=0, UNKNOWN_CONTAINER, FLATPAK, SNAP, MACOS).
+Verify the `SDL_Sandbox` enum values against `../SDL/include/SDL3/SDL_system.h` (confirmed at plan time: NONE=0, UNKNOWN_CONTAINER, FLATPAK, SNAP, MACOS).
 
 - [ ] **Step 6: Create `SandboxEnvironment.cs`:**
 
@@ -2082,7 +2082,7 @@ Also add `Camera.Id` (the `SDL_GetCameraID` binding exists but is orphaned — c
     public const ulong MouseTouchDeviceId = ulong.MaxValue;
 ```
 
-(Header: `#define SDL_TOUCH_MOUSEID ((SDL_MouseID)-1)` and `#define SDL_MOUSE_TOUCHID ((SDL_TouchID)-1)` — verify in `/Users/paulv/Projects/SDL/include/SDL3/SDL_touch.h`; both are all-ones values.)
+(Header: `#define SDL_TOUCH_MOUSEID ((SDL_MouseID)-1)` and `#define SDL_MOUSE_TOUCHID ((SDL_TouchID)-1)` — verify in `../SDL/include/SDL3/SDL_touch.h`; both are all-ones values.)
 
 - [ ] **Step 7: Build** — 0 Warnings, 0 Errors.
 
@@ -2372,7 +2372,7 @@ git commit -m "Add TrayDemo smoke sample exercising the tray surface"
 - [ ] **Step 1: Derive the fully-deferred header list.** List headers with no native binding file:
 
 ```bash
-ls /Users/paulv/Projects/SDL/include/SDL3/ | sed 's/SDL_//;s/\.h//' > /tmp/all_headers.txt
+ls ../SDL/include/SDL3/ | sed 's/SDL_//;s/\.h//' > /tmp/all_headers.txt
 # Compare against src/SdlSharp/Native/*.cs class-per-header coverage and INVENTORY.md's deferred sections.
 ```
 
@@ -2412,7 +2412,7 @@ Verify every claim in the comments (e.g. whether `SDL_GetPlatform` is bound and 
 
 ```bash
 for h in haptic tray version system messagebox properties camera sensor touch filesystem log hints; do
-  awk '/^extern SDL_DECLSPEC/{s=$0; while (s !~ /;/) {getline l; s=s" "l} print s}' /Users/paulv/Projects/SDL/include/SDL3/SDL_$h.h | grep -o 'SDLCALL SDL_[A-Za-z0-9_]*' | sed 's/SDLCALL //' | sort -u > /tmp/p11_$h.txt
+  awk '/^extern SDL_DECLSPEC/{s=$0; while (s !~ /;/) {getline l; s=s" "l} print s}' ../SDL/include/SDL3/SDL_$h.h | grep -o 'SDLCALL SDL_[A-Za-z0-9_]*' | sed 's/SDLCALL //' | sort -u > /tmp/p11_$h.txt
   echo "== SDL_$h.h unbound:"
   cat src/SdlSharp/Native/*.cs | grep -o 'EntryPoint = "[^"]*"' | sed 's/EntryPoint = "//;s/"//' | sort -u | comm -23 /tmp/p11_$h.txt -
 done

@@ -147,8 +147,12 @@ public sealed unsafe class PropertyGroup : IDisposable
     /// <summary>
     /// Gets a string property.
     /// </summary>
-    public string? GetString(string name, string? defaultValue = null) =>
-        Marshal.PtrToStringUTF8((nint)SDL_GetStringProperty(Id, ToUtf8(name), ToUtf8(defaultValue)));
+    public string? GetString(string name, string? defaultValue = null)
+    {
+        using var scope = Lock();
+        var value = SDL_GetStringProperty(Id, ToUtf8(name), default);
+        return value == null ? defaultValue : Marshal.PtrToStringUTF8((nint)value);
+    }
 
     /// <summary>
     /// Gets a number (long) property.

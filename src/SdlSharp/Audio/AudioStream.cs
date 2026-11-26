@@ -351,15 +351,13 @@ public sealed unsafe class AudioStream : IDisposable
     {
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentOutOfRangeException.ThrowIfNegative(numSamples);
+        using var streamLock = Lock();
         GetFormat(out var input, out _);
         if (channels.Length != input.Channels) throw new ArgumentException("Provide one buffer per input channel.", nameof(channels));
         var bytes = checked(numSamples * input.Format.GetByteSize());
         foreach (var channel in channels)
             if (channel == null || channel.Length < bytes) throw new ArgumentException("A channel buffer is too short.", nameof(channels));
-        if (channels.Length == 0)
-        {
-            throw new ArgumentException("At least one channel is required.", nameof(channels));
-        }
+        if (numSamples == 0) return;
 
         var handles = new GCHandle[channels.Length];
         Span<nint> addresses = channels.Length <= 64 ? stackalloc nint[channels.Length] : new nint[channels.Length];

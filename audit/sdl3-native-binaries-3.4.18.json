@@ -1,0 +1,36 @@
+{
+  "package": "SdlSharp.Redist",
+  "packageVersion": "1.0.1",
+  "binaries": [
+    {
+      "runtime": "osx-arm64",
+      "sha256": "87594d44368934f8c4059b4b8b9124fe3e17c3a8908827120dddc55597244056",
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
+      "checkedExports": 903
+    },
+    {
+      "runtime": "osx-x64",
+      "sha256": "bfc8b670c37e416609dd27e319cb3f65cf5f98da3653f29e11b9ba2128046690",
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
+      "checkedExports": 903
+    },
+    {
+      "runtime": "win-arm64",
+      "sha256": "4f053391ed8659d5f0d234e2836d4fda9fcc2c6222fb188f4219ec3afcb2fbb7",
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
+      "checkedExports": 903
+    },
+    {
+      "runtime": "win-x64",
+      "sha256": "2b4b128d8d510cc2d442693cf848c050d700d43dc667afe9e5fd82b0570d667e",
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
+      "checkedExports": 903
+    },
+    {
+      "runtime": "win-x86",
+      "sha256": "c840a5106e7690379a6d328698d1531f42f1707e7f5baade32c64ddcef3b5e10",
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
+      "checkedExports": 903
+    }
+  ]
+}

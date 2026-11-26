@@ -27,6 +27,8 @@ public static unsafe partial class Common
             return null;
         }
 
+        if (s.Contains('\0')) throw new ArgumentException("SDL strings cannot contain embedded null characters.", nameof(s));
+
         var byteCount = Encoding.UTF8.GetByteCount(s);
         var bytes = new byte[byteCount + 1];
         Encoding.UTF8.GetBytes(s, bytes);

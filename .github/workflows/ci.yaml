@@ -45,6 +45,11 @@ jobs:
           persist-credentials: false
       - name: SDL ABI, coverage, and managed regressions
         run: python scripts/test-sdl.py --headers upstream-sdl/include
+      - name: Compare SDL signatures and all packaged native binaries
+        if: runner.os == 'macOS'
+        run: |
+          python scripts/check-sdl-abi.py --headers upstream-sdl/include
+          python scripts/check-sdl-redist.py
       - name: ImGui regression and backend smoke tests
         run: dotnet tests/SdlSharp.ImGui.Tests/bin/Release/net10.0/SdlSharp.ImGui.Tests.dll
       - name: Pack both managed libraries

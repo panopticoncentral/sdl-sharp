@@ -152,6 +152,12 @@ internal static class CallbackErrors
     {
         if (_depth != 0) throw new InvalidOperationException("Native resources cannot be disposed from inside an SDL callback.");
     }
+    internal static bool TryDequeue(out Exception? exception)
+    {
+        var found = Errors.TryDequeue(out var error);
+        exception = error?.SourceException;
+        return found;
+    }
     internal static void ThrowPending()
     {
         if (Errors.TryDequeue(out var error)) error.Throw();

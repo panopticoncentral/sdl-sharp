@@ -12,7 +12,7 @@ public static unsafe class Clipboard
 {
     /// <summary>
     /// Gets or sets the clipboard text content.
-    /// Returns null if the clipboard is empty. Setting to null clears the text.
+    /// Returns an empty string if the clipboard has no text. Setting to null clears the text.
     /// </summary>
     public static string? Text
     {
@@ -22,7 +22,7 @@ public static unsafe class Clipboard
             try { return Marshal.PtrToStringUTF8((nint)text); }
             finally { SDL_free(text); }
         }
-        set { CallbackErrors.EnsureOutsideCallback(); Check(SDL_SetClipboardText(ToUtf8(value))); }
+        set { CallbackErrors.EnsureOutsideCallback(); Check(SDL_SetClipboardText(ToUtf8(value ?? string.Empty))); }
     }
 
     /// <summary>
@@ -32,17 +32,18 @@ public static unsafe class Clipboard
 
     /// <summary>
     /// A delegate that provides clipboard data for a requested MIME type.
-    /// Return null to indicate no data. Called with null <paramref name="mimeType"/>
+    /// Return an empty span to indicate no data. Called with null <paramref name="mimeType"/>
     /// when the clipboard is cleared or new data is set.
     /// </summary>
     /// <param name="mimeType">The requested MIME type, or null when clipboard is cleared.</param>
-    /// <returns>The data for the requested MIME type, or null.</returns>
+    /// <returns>The data for the requested MIME type, or an empty span.</returns>
     public delegate ReadOnlySpan<byte> ClipboardDataProvider(string? mimeType);
 
     private sealed class ClipboardDataState
     {
         internal required ClipboardDataProvider Provider;
         internal readonly List<GCHandle> Pins = [];
+        internal bool Released;
     }
 
     /// <summary>Offers data for the listed MIME types until replaced or cleared. Returned buffers are copied and retained until SDL releases the offer.</summary>
@@ -50,6 +51,7 @@ public static unsafe class Clipboard
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(mimeTypes);
+        if (mimeTypes.Length == 0) throw new ArgumentException("Supply at least one MIME type.", nameof(mimeTypes));
         CallbackErrors.EnsureOutsideCallback();
         var state = new ClipboardDataState { Provider = provider };
         var handle = CallbackHandle.Alloc(state);
@@ -64,9 +66,17 @@ public static unsafe class Clipboard
                 addresses[i] = pins[i].AddrOfPinnedObject();
             }
             fixed (nint* pointers = addresses)
-                Check(SDL_SetClipboardData(_dataCallback, _cleanupCallback, (void*)(nint)handle, (byte**)pointers, (nuint)addresses.Length));
+            {
+                if (!SDL_SetClipboardData(_dataCallback, _cleanupCallback, (void*)(nint)handle, (byte**)pointers, (nuint)addresses.Length))
+                {
+                    var error = new SdlException();
+                    // A backend can fail after SDL has installed the new offer.
+                    SDL_ClearClipboardData();
+                    throw error;
+                }
+            }
         }
-        catch { CleanupCallbackImpl((void*)(nint)handle); throw; }
+        catch { handle.Free(); throw; }
         finally { foreach (var pin in pins) if (pin.IsAllocated) pin.Free(); }
     }
 
@@ -76,12 +86,14 @@ public static unsafe class Clipboard
     private static void* DataCallbackImpl(void* userdata, byte* mimeType, nuint* size)
     {
         *size = 0;
+        if (mimeType == null) return null; // The cleanup callback delivers the release notification.
         try
         {
             using var scope = CallbackErrors.Enter();
             if (CallbackHandle.FromIntPtr((nint)userdata).Target is not ClipboardDataState state) return null;
             lock (state)
             {
+                if (state.Released) return null;
                 var data = state.Provider(Marshal.PtrToStringUTF8((nint)mimeType));
                 if (data.IsEmpty) return null;
                 var pin = GCHandle.Alloc(data.ToArray(), GCHandleType.Pinned);
@@ -97,11 +109,22 @@ public static unsafe class Clipboard
     {
         var handle = CallbackHandle.FromIntPtr((nint)userdata);
         if (handle.Target is not ClipboardDataState state) return;
-        handle.Free();
         lock (state)
         {
-            foreach (var pin in state.Pins) pin.Free();
-            state.Pins.Clear();
+            if (state.Released) return;
+            state.Released = true;
+            handle.Free();
+            try
+            {
+                using var scope = CallbackErrors.Enter();
+                state.Provider(null);
+            }
+            catch (Exception error) { CallbackErrors.Capture(error); }
+            finally
+            {
+                foreach (var pin in state.Pins) pin.Free();
+                state.Pins.Clear();
+            }
         }
     }
 
@@ -146,8 +169,8 @@ public static unsafe class Clipboard
         if (ptrs == null) return [];
         try
         {
-            var result = new string[count];
-            for (var i = 0; i < (int)count; i++)
+            var result = new string[checked((int)count)];
+            for (var i = 0; i < result.Length; i++)
                 result[i] = Marshal.PtrToStringUTF8((nint)ptrs[i]) ?? "";
             return result;
         }

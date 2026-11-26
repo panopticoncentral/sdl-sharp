@@ -8,7 +8,7 @@
 
 **Tech Stack:** C# 13 / .NET 10, LibraryImport P/Invoke.
 
-**Source of truth for missing symbols:** `audit/sdl3-coverage-2026-07.json` (SDL_gamepad.h / SDL_joystick.h entries) and the headers `/Users/paulv/Projects/SDL/include/SDL3/SDL_gamepad.h` (73 functions) and `SDL_joystick.h` (58 functions). VERIFY every signature you write against the header — the audit lists what's missing; the header defines what's true.
+**Source of truth for missing symbols:** `audit/sdl3-coverage-2026-07.json` (SDL_gamepad.h / SDL_joystick.h entries) and the headers `../SDL/include/SDL3/SDL_gamepad.h` (73 functions) and `SDL_joystick.h` (58 functions). VERIFY every signature you write against the header — the audit lists what's missing; the header defines what's true.
 
 **Binding boilerplate recipe (used by Tasks 2-3; shown once):** every new binding gets exactly the file's existing attribute triple:
 

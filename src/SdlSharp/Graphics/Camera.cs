@@ -149,8 +149,14 @@ public sealed unsafe class Camera : IDisposable
     {
         var handle = Handle;
         ulong timestamp;
+        Native.Error.SDL_ClearError();
         var surface = SDL_AcquireCameraFrame(handle, &timestamp);
-        return surface == null ? null : new CameraFrame(Lifetime, surface, timestamp, () => SDL_ReleaseCameraFrame(handle, surface));
+        if (surface == null)
+        {
+            if (*Native.Error.SDL_GetError() != 0) throw new SdlException();
+            return null;
+        }
+        return new CameraFrame(Lifetime, surface, timestamp, () => SDL_ReleaseCameraFrame(handle, surface));
     }
 
     private static CameraSpec MarshalSpec(SDL_CameraSpec* s) =>

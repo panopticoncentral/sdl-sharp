@@ -27,14 +27,14 @@ The former implementation phases 1–11 are complete within the scope below. The
 | SDL 3.4.18 classification | Functions |
 |---|---:|
 | Imported with a managed implementation reference | 899 |
-| Deliberately native-only | 3 |
+| Deliberately native-only | 4 |
 | Explicit .NET equivalents | 293 |
-| Other intentional equivalents/exclusions | 30 |
+| Other intentional equivalents/exclusions | 29 |
 | Platform/bootstrap exclusions | 45 |
 | Missing or unclassified core functions | 0 |
 | Total declared functions | 1,270 |
 
-There are **902 distinct SDL imports** and **266 hint constants**. The [SDL audit](audit/sdl3-coverage-3.4.18.json) records each decision. The [ImGui audit](src/SdlSharp.ImGui/API_COVERAGE.json) accounts for all **923 exports**: 862 implementation/ABI references and 61 explicit equivalents or exclusions. Source references establish coverage, not runtime correctness on every platform.
+There are **903 distinct SDL imports** and **266 hint constants**. The [SDL audit](audit/sdl3-coverage-3.4.18.json) records each decision. The [ImGui audit](src/SdlSharp.ImGui/API_COVERAGE.json) accounts for all **923 exports**: 862 implementation/ABI references and 61 explicit equivalents or exclusions. Source references establish coverage, not runtime correctness on every platform.
 
 .NET supplies ordinary stream transport, binary primitives, threading, timers, filesystem, and process operations. Platform-specific bootstrap/system/EGL APIs remain outside this desktop facade. SDL_image, SDL_mixer, and SDL_ttf are separate libraries with no managed projects here; they are future scope, not unclassified SDL core gaps.
 

@@ -875,9 +875,9 @@ public sealed unsafe class Application : IDisposable
         SdlLog.SetOutputFunction(null);
         SdlAssert.SetAssertionHandler(null);
         Mouse.SetRelativeTransform(null);
+        Keyboard.ReleaseNames();
         SDL_Quit();
         NativeLifetime.EndSession(this);
-        Keyboard.ReleaseNames();
         RawEventFilter = null;
         Quit = null;
         KeyDown = null;

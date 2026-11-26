@@ -126,14 +126,15 @@ public sealed unsafe class Surface : IDisposable
         get
         {
             Check(SDL_GetSurfaceClipRect(Handle, out var rect));
-            return rect.w == 0 && rect.h == 0 ? null : Rectangle.FromNative(rect);
+            return Rectangle.FromNative(rect);
         }
         set
         {
             if (value is { } r)
             {
                 var native = r.ToNative();
-                Check(SDL_SetSurfaceClipRect(Handle, in native));
+                // False means that the clip has no intersection with this surface.
+                _ = SDL_SetSurfaceClipRect(Handle, in native);
             }
             else
             {
@@ -750,6 +751,17 @@ public sealed unsafe class Surface : IDisposable
         }
         _handle = null;
     }
+    /// <summary>Decodes a BMP or PNG image from memory.</summary>
+    public static Surface Load(ReadOnlySpan<byte> encoded)
+    {
+        if (encoded.IsEmpty) throw new ArgumentException("Encoded data is empty.", nameof(encoded));
+        fixed (byte* data = encoded)
+        {
+            using var stream = new UnmanagedMemoryStream(data, encoded.Length);
+            return Load(stream);
+        }
+    }
+
     /// <summary>Loads an image from a managed stream, leaving it open.</summary>
     public static Surface Load(Stream stream)
     {
@@ -774,6 +786,22 @@ public sealed unsafe class Surface : IDisposable
         try { bridge.ThrowIfError(); return new Surface(Check(result)); }
         catch { if (result != null) SDL_DestroySurface(result); throw; }
     }
+    /// <summary>Encodes this surface as BMP bytes.</summary>
+    public byte[] ToBmp()
+    {
+        using var buffer = new MemoryStream();
+        SaveBmp(buffer);
+        return buffer.ToArray();
+    }
+
+    /// <summary>Encodes this surface as PNG bytes.</summary>
+    public byte[] ToPng()
+    {
+        using var buffer = new MemoryStream();
+        SavePng(buffer);
+        return buffer.ToArray();
+    }
+
     /// <summary>Saves this image to a managed stream, leaving it open.</summary>
     public void SaveBmp(Stream stream)
     {

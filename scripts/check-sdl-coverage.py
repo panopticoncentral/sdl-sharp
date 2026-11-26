@@ -47,7 +47,6 @@ accepted = {
     'SDL_BlitSurfaceUncheckedScaled': 'Internal unlocked blit; public checked scaled blit is exposed.',
     'SDL_GetEventFilter': 'Raw callback pointer getter; managed registration state should replace it.',
     'SDL_GetDefaultLogOutputFunction': 'Raw callback pointer; needed internally if implementing scoped restoration.',
-    'SDL_GetLogOutputFunction': 'Raw callback pointer; needed internally if implementing scoped restoration.',
     'SDL_TimeToWindows': 'DateTimeOffset/DateTime.ToFileTimeUtc.',
     'SDL_TimeFromWindows': 'DateTimeOffset/DateTime.FromFileTimeUtc.',
     'SDL_GetDaysInMonth': 'DateTime.DaysInMonth.',
@@ -66,6 +65,7 @@ accepted = {
 for symbol in ['SDL_Log','SDL_LogTrace','SDL_LogVerbose','SDL_LogDebug','SDL_LogInfo','SDL_LogWarn','SDL_LogError','SDL_LogCritical','SDL_LogMessage','SDL_LogMessageV']:
     accepted[symbol] = 'C variadic logging is not directly P/Invoke-safe; use managed logging (an SDL output adapter remains optional).'
 native_only = {
+    'SDL_GetLogOutputFunction': 'Native diagnostic for inspecting the installed callback.',
     'SDL_GetAssertionHandler': 'Raw callback getter; managed registration tokens should own restoration.',
     'SDL_GetDefaultAssertionHandler': 'Raw callback getter.',
     'SDL_SetError': 'Native-only printf-format entry point; do not pass user text as a format.',

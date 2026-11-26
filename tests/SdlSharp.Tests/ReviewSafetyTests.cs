@@ -205,8 +205,14 @@ internal static unsafe class ReviewSafetyTests
         Throws<InvalidOperationException>(Application.ThrowPendingCallbackException, check);
         Clipboard.ClearData();
         check(CallbackHandle.Count == registrations, "Rejected clipboard replacement leaves no abandoned registration");
+        Clipboard.SetData(type => type == null ? throw new FormatException("cleanup") : new byte[] { 42 }, mimeType);
+        Clipboard.ClearData();
+        check(Sdl.TryDequeueCallbackException(out var cleanupError) && cleanupError is FormatException
+            && !Sdl.TryDequeueCallbackException(out _), "Cleanup exceptions reach the caller once");
         Clipboard.Text = "replacement after callback";
         check(Clipboard.Text == "replacement after callback", "Clipboard replacement works after callback unwinds");
+        Clipboard.Text = null;
+        check(Clipboard.Text == string.Empty, "Setting clipboard text to null clears it");
     }
     private sealed class CallbackStream(Action callback, byte[]? bytes = null) : MemoryStream(bytes ?? new byte[1024], writable: true)
     {

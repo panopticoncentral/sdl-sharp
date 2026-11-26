@@ -27,11 +27,29 @@ internal static unsafe class HighLevelTests
         using (var props = new PropertyGroup())
         {
             props.SetString("test", "héllo");
+            var fallback = new string('界', 128);
+            check(ReferenceEquals(props.GetString("missing", fallback), fallback), "Missing string property returns managed fallback");
+            try { props.SetString("value", "a\0b"); check(false, "Embedded null accepted in property value"); }
+            catch (ArgumentException) { check(true, "Embedded null rejected"); }
             props.SetNumber("number", long.MaxValue);
             props.SetBoolean("flag", true);
             check(props.GetString("test") == "héllo", "Property UTF-8 round trip");
             check(props.GetNumber("number") == long.MaxValue && props.GetBoolean("flag"), "Property numeric and bool round trip");
         }
+        N.Error.SDL_SetError("progress 50% café"u8.ToArray());
+        check(Marshal.PtrToStringUTF8((nint)N.Error.SDL_GetError()) == "progress 50% café", "Literal UTF-8 error text");
+        N.Error.SDL_ClearError();
+        check(new Rectangle(int.MaxValue, int.MaxValue, 2, 2).Contains(new Point(int.MaxValue, int.MaxValue)), "Containment at coordinate limit");
+        delegate* unmanaged[Cdecl]<void*, int, N.SDL_LogPriority, byte*, void> logger;
+        void* userdata;
+        SdlLog.SetOutputFunction(null);
+        N.Log.SDL_GetLogOutputFunction(&logger, &userdata);
+        check((nint)logger == (nint)N.Log.SDL_GetDefaultLogOutputFunction(), "Reset restores SDL's default logger");
+
+        // Mono PCM WAV with one 16-bit sample at 8 kHz.
+        var wav = WavData.Load(Convert.FromHexString(
+            "524946462600000057415645666D74201000000001000100401F0000803E0000020010006461746102000000D204"));
+        check(wav.Spec.Channels == 1 && wav.Data.AsSpan().SequenceEqual(new byte[] { 0xd2, 0x04 }), "Decode in-memory WAV");
         var guid = SdlGuid.Parse("0123456789abcdef0011223344556677");
         check(guid.ToString() == "0123456789abcdef0011223344556677", "Packed GUID by-value ABI round trip");
         using (var stream = AudioStream.Create(new AudioSpec(AudioFormat.F32, 2, 48000), new AudioSpec(AudioFormat.S16, 2, 48000)))
@@ -94,6 +112,16 @@ internal static unsafe class HighLevelTests
         }
         // These buffers are used through copies, so disposing the native source cannot invalidate them.
         using var surface = Surface.Create(16, 16, PixelFormat.Rgba32);
+        surface.ClipRect = new Rectangle(30, 30, 1, 1);
+        check(surface.ClipRect is { IsEmpty: true }, "Disjoint surface clip is empty");
+        surface.ClipRect = null;
+        check(surface.ClipRect == new Rectangle(0, 0, 16, 16), "Reset clip restores entire surface");
+        surface.Clear(1, 0, 0, 1);
+        foreach (var bytes in new[] { surface.ToBmp(), surface.ToPng() })
+        {
+            using var decoded = Surface.Load(bytes);
+            check(decoded.Size == surface.Size && decoded.ReadPixel(0, 0).R == 255, "In-memory image round trip");
+        }
         using var palette = new Palette(2);
         palette.SetColors([new Color(1, 2, 3, 4), new Color(5, 6, 7, 8)]);
         check(palette[1] == new Color(5, 6, 7, 8), "Palette value copy");

@@ -11,15 +11,15 @@ The release dependency, Steam gamepad type, Front key/scancode, pen device/state
 | Classification | Functions |
 |---|---:|
 | Imported and referenced by managed implementation | 899 |
-| Deliberately native-only diagnostics/callback getters | 3 |
+| Deliberately native-only diagnostics/callback getters | 4 |
 | Missing wrappers or unclassified core function gaps | 0 |
 | Explicit .NET equivalents | 293 |
-| Other intentional equivalents or exclusions | 30 |
+| Other intentional equivalents or exclusions | 29 |
 | Unimplemented HID/storage functions | 0 |
 | Platform/bootstrap scope exclusions | 45 |
 | Total declared functions | 1,270 |
 
-There are 902 distinct imports. A managed reference means an implementation call site, including internal bridges; it is not a claim of runtime validation on every platform. Inline helpers, macros, and SDL's test library are not native exports.
+There are 903 distinct imports. A managed reference means an implementation call site, including internal bridges; it is not a claim of runtime validation on every platform. Inline helpers, macros, and SDL's test library are not native exports.
 
 Raw HID and SDL title/user/local/custom storage are implemented. Cloud-specific behavior still depends on the selected native backend and its host SDK. The separate SDL_image, SDL_mixer, and SDL_ttf libraries have no managed projects here. Platform-specific bootstrap/system/EGL APIs remain outside the existing desktop facade. Standard byte transport, binary primitives, threading, timers, filesystem, and process operations use the .NET BCL. SDL's image/audio/mapping decoders now accept managed streams through an actual SDL IO bridge.
 
@@ -120,3 +120,9 @@ The SDL regression executable tests native CPU/dummy-video/audio behavior, paren
 The existing ImGui regression suite is retained. CI uses .NET 10, runs ABI, coverage, and managed tests on Windows and macOS, and verifies the resulting NuGet packages with a fresh consumer.
 
 See [the test instructions](tests/SdlSharp.Tests/README.md) for commands and platform limitations. Local runtime validation is macOS ARM64. Native GPU rendering, physical cameras/haptics, native dialogs/trays, Metal/Vulkan integration, desktop clipboard interaction, and other OS/architecture combinations still require integration runs. No managed package has been published by this work.
+
+## Reconciled SDL 3.4.2 review
+
+The earlier review contributed literal UTF-8 error messages, embedded-NUL rejection in the shared UTF-8 conversion, locked property string copies, exception-safe gamepad mapping cleanup, empty surface clipping, and overflow-safe rectangle containment. Image and WAV span overloads use the existing synchronous stream bridge. Surfaces can also encode directly to BMP and PNG byte arrays.
+
+Clipboard providers receive one cleanup notification per released offer. A pending callback exception can be retrieved with `Sdl.TryDequeueCallbackException`. Planar audio holds the stream lock from format validation through submission. Camera acquisition reports a native error separately from an unavailable frame. The low-level scancode naming function now takes a retained UTF-8 pointer. Managed callers can use `Keyboard.SetScancodeName`, which restores the previous name at session shutdown.

@@ -104,7 +104,7 @@ public static unsafe class Keyboard
     /// <summary>Returns whether the on-screen keyboard is visible for a window.</summary>
     public static bool IsScreenKeyboardShown(Graphics.Window window) => SDL_ScreenKeyboardShown(window.Handle);
 
-    private static readonly Dictionary<Scancode, GCHandle> Names = [];
+    private static readonly Dictionary<Scancode, (GCHandle Pin, nint Original)> Names = [];
     /// <summary>Overrides a scancode name until application shutdown. Call on the main thread.</summary>
     public static void SetScancodeName(Scancode scancode, string name)
     {
@@ -112,15 +112,25 @@ public static unsafe class Keyboard
         if (Application.CurrentSession == null) throw new InvalidOperationException("Initialize SDL first.");
         if (!Application.IsMainThread) throw new InvalidOperationException("Set scancode names on the main thread.");
         var bytes = ToUtf8(name)!;
+        var code = (Native.SDL_Scancode)scancode;
+        bool replacing = Names.TryGetValue(scancode, out var old);
+        var original = replacing ? old.Original : (nint)SDL_GetScancodeName(code);
         var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
-        try { Check(SDL_SetScancodeName((Native.SDL_Scancode)scancode, bytes)); }
+        try { Check(SDL_SetScancodeName(code, (byte*)pin.AddrOfPinnedObject())); }
         catch { pin.Free(); throw; }
-        if (Names.Remove(scancode, out var old)) old.Free();
-        Names[scancode] = pin;
+        Names[scancode] = (pin, original);
+        if (replacing) old.Pin.Free();
     }
     internal static void ReleaseNames()
     {
-        foreach (var pin in Names.Values) pin.Free();
+        // SDL keeps the name table across SDL_Quit. Restore each original before unpinning.
+        foreach (var (scancode, entry) in Names)
+        {
+            var code = (Native.SDL_Scancode)scancode;
+            if ((nint)SDL_GetScancodeName(code) == entry.Pin.AddrOfPinnedObject())
+                Check(SDL_SetScancodeName(code, (byte*)entry.Original));
+            entry.Pin.Free();
+        }
         Names.Clear();
     }
 }

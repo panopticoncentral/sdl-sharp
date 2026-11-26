@@ -16,12 +16,28 @@ public static partial class Error
     /// <summary>
     /// Set the SDL error message for the current thread.
     /// </summary>
-    /// <param name="fmt">The error message.</param>
+    /// <param name="fmt">UTF-8 message text, optionally null-terminated. Percent signs are literal.</param>
     /// <returns>false.</returns>
+    public static bool SDL_SetError(ReadOnlySpan<byte> fmt)
+    {
+        // No variadic arguments: escape percent signs instead of passing a fixed-signature
+        // "%s" overload, which would use the wrong variadic ABI on Apple ARM64.
+        var end = fmt.IndexOf((byte)0);
+        if (end >= 0) fmt = fmt[..end];
+        var format = new byte[checked(fmt.Length * 2 + 1)];
+        var index = 0;
+        foreach (var value in fmt)
+        {
+            format[index++] = value;
+            if (value == (byte)'%') format[index++] = value;
+        }
+        return SetErrorFormat(format);
+    }
+
     [LibraryImport(Common.Sdl3, EntryPoint = "SDL_SetError")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool SDL_SetError(ReadOnlySpan<byte> fmt);
+    private static partial bool SetErrorFormat(ReadOnlySpan<byte> fmt);
 
     /// <summary>
     /// Set an error indicating that memory allocation failed.

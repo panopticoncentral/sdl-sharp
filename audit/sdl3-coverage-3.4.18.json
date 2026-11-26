@@ -4,9 +4,9 @@
   "description": "Declared functions across supported and conditional platform headers; managed-reference means a call site, not a lifetime-safety guarantee. Inline helpers/compiler macros are not exports. Review findings are in SDL_REVIEW.md.",
   "counts": {
     "bcl-equivalent": 293,
-    "intentional-equivalent-or-exclusion": 30,
+    "intentional-equivalent-or-exclusion": 29,
     "managed-reference": 899,
-    "native-only": 3,
+    "native-only": 4,
     "platform-scope": 45
   },
   "headerDeclarationHashes": {
@@ -1681,6 +1681,7 @@
       "signature": "const char * (void)",
       "native": "src/SdlSharp/Native/Error.cs",
       "managedReferences": [
+        "src/SdlSharp/Graphics/Camera.cs",
         "src/SdlSharp/SdlException.cs"
       ],
       "status": "managed-reference"
@@ -1691,6 +1692,7 @@
       "signature": "bool (void)",
       "native": "src/SdlSharp/Native/Error.cs",
       "managedReferences": [
+        "src/SdlSharp/Graphics/Camera.cs",
         "src/SdlSharp/IO/StorageBridge.cs",
         "src/SdlSharp/SdlException.cs"
       ],
@@ -5741,8 +5743,10 @@
       "symbol": "SDL_GetLogOutputFunction",
       "header": "SDL_log.h",
       "signature": "void (SDL_LogOutputFunction *callback, void **userdata)",
-      "status": "intentional-equivalent-or-exclusion",
-      "reason": "Raw callback pointer; needed internally if implementing scoped restoration."
+      "native": "src/SdlSharp/Native/Log.cs",
+      "managedReferences": [],
+      "status": "native-only",
+      "reason": "Native diagnostic for inspecting the installed callback."
     },
     {
       "symbol": "SDL_SetLogOutputFunction",

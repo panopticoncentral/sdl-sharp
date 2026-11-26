@@ -95,7 +95,7 @@ public static partial class Keyboard
     [LibraryImport(Common.Sdl3, EntryPoint = "SDL_SetScancodeName")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool SDL_SetScancodeName(SDL_Scancode scancode, ReadOnlySpan<byte> name);
+    public static unsafe partial bool SDL_SetScancodeName(SDL_Scancode scancode, byte* name);
 
     [LibraryImport(Common.Sdl3, EntryPoint = "SDL_GetScancodeName")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
