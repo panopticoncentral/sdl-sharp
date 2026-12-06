@@ -1,4 +1,5 @@
 // src/SdlSharp/Input/Joystick.cs
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using SdlSharp.Graphics;
@@ -10,7 +11,7 @@ namespace SdlSharp.Input;
 /// <summary>
 /// Managed wrapper for an SDL joystick device.
 /// </summary>
-public sealed unsafe class Joystick : IDisposable
+public sealed unsafe class Joystick : IDisposable, IEquatable<Joystick>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -76,16 +77,16 @@ public sealed unsafe class Joystick : IDisposable
     public JoystickType Type => (JoystickType)SDL_GetJoystickType(Handle);
 
     /// <summary>Gets the number of axes.</summary>
-    public int NumAxes => SDL_GetNumJoystickAxes(Handle);
+    public int NumAxes { get { var r = SDL_GetNumJoystickAxes(Handle); return r < 0 ? throw new SdlException() : r; } }
 
     /// <summary>Gets the number of trackballs.</summary>
-    public int NumBalls => SDL_GetNumJoystickBalls(Handle);
+    public int NumBalls { get { var r = SDL_GetNumJoystickBalls(Handle); return r < 0 ? throw new SdlException() : r; } }
 
     /// <summary>Gets the number of hats.</summary>
-    public int NumHats => SDL_GetNumJoystickHats(Handle);
+    public int NumHats { get { var r = SDL_GetNumJoystickHats(Handle); return r < 0 ? throw new SdlException() : r; } }
 
     /// <summary>Gets the number of buttons.</summary>
-    public int NumButtons => SDL_GetNumJoystickButtons(Handle);
+    public int NumButtons { get { var r = SDL_GetNumJoystickButtons(Handle); return r < 0 ? throw new SdlException() : r; } }
 
     /// <summary>Gets the current value of an axis.</summary>
     public short GetAxis(int index) => SDL_GetJoystickAxis(Handle, index);
@@ -242,8 +243,10 @@ public sealed unsafe class Joystick : IDisposable
     /// <summary>Sends a device-specific effect packet.</summary>
     public void SendEffect(ReadOnlySpan<byte> data)
     {
+        var handle = Handle;
+        if (data.IsEmpty) return;
         fixed (byte* p = data)
-            Check(SDL_SendJoystickEffect(Handle, p, data.Length));
+            Check(SDL_SendJoystickEffect(handle, p, data.Length));
     }
 
     /// <summary>Gets a trackball's movement delta since the last poll.</summary>
@@ -308,6 +311,19 @@ public sealed unsafe class Joystick : IDisposable
     /// <summary>Queues sensor values with a nanosecond timestamp for a virtual joystick.</summary>
     public void SendVirtualSensorData(SensorType type, ulong timestamp, ReadOnlySpan<float> data)
     {
-        fixed (float* values = data) Check(SDL_SendJoystickVirtualSensorData(Handle, (Native.SDL_SensorType)type, timestamp, values, data.Length));
+        var handle = Handle;
+        if (data.IsEmpty) return;
+        fixed (float* values = data) Check(SDL_SendJoystickVirtualSensorData(handle, (Native.SDL_SensorType)type, timestamp, values, data.Length));
     }
+
+    /// <inheritdoc/>
+    public bool Equals(Joystick? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Joystick other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two joystick wrappers by underlying native identity.</summary>
+    public static bool operator ==(Joystick? left, Joystick? right) => Equals(left, right);
+    /// <summary>Compares two joystick wrappers by underlying native identity.</summary>
+    public static bool operator !=(Joystick? left, Joystick? right) => !Equals(left, right);
 }

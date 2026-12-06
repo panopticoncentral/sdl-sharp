@@ -6,6 +6,9 @@ namespace SdlSharp.Graphics.Gpu;
 /// <summary>Sampler creation parameters.</summary>
 public readonly record struct GpuSamplerCreateInfo
 {
+    /// <summary>Creates sampler creation info with <see cref="MaxLod"/> defaulting to <see cref="float.MaxValue"/> so all mip levels are accessible.</summary>
+    public GpuSamplerCreateInfo() { }
+
     /// <summary>The minification filter.</summary>
     public GpuFilter MinFilter { get; init; }
     /// <summary>The magnification filter.</summary>
@@ -26,14 +29,58 @@ public readonly record struct GpuSamplerCreateInfo
     public GpuCompareOp CompareOp { get; init; }
     /// <summary>The minimum LOD.</summary>
     public float MinLod { get; init; }
-    /// <summary>The maximum LOD.</summary>
-    public float MaxLod { get; init; }
+    /// <summary>The maximum LOD. Defaults to <see cref="float.MaxValue"/>.</summary>
+    public float MaxLod { get; init; } = float.MaxValue;
     /// <summary>Whether anisotropic filtering is enabled.</summary>
     public bool EnableAnisotropy { get; init; }
     /// <summary>Whether depth comparison is enabled.</summary>
     public bool EnableCompare { get; init; }
     /// <summary>Optional extra properties.</summary>
     public PropertyGroup? Props { get; init; }
+
+    /// <summary>Linear filtering with clamp-to-edge addressing.</summary>
+    public static GpuSamplerCreateInfo LinearClamp => new()
+    {
+        MinFilter = GpuFilter.Linear,
+        MagFilter = GpuFilter.Linear,
+        MipmapMode = GpuSamplerMipmapMode.Linear,
+        AddressModeU = GpuSamplerAddressMode.ClampToEdge,
+        AddressModeV = GpuSamplerAddressMode.ClampToEdge,
+        AddressModeW = GpuSamplerAddressMode.ClampToEdge,
+    };
+
+    /// <summary>Linear filtering with repeat addressing.</summary>
+    public static GpuSamplerCreateInfo LinearWrap => new()
+    {
+        MinFilter = GpuFilter.Linear,
+        MagFilter = GpuFilter.Linear,
+        MipmapMode = GpuSamplerMipmapMode.Linear,
+        AddressModeU = GpuSamplerAddressMode.Repeat,
+        AddressModeV = GpuSamplerAddressMode.Repeat,
+        AddressModeW = GpuSamplerAddressMode.Repeat,
+    };
+
+    /// <summary>Nearest-neighbor filtering with clamp-to-edge addressing.</summary>
+    public static GpuSamplerCreateInfo NearestClamp => new()
+    {
+        MinFilter = GpuFilter.Nearest,
+        MagFilter = GpuFilter.Nearest,
+        MipmapMode = GpuSamplerMipmapMode.Nearest,
+        AddressModeU = GpuSamplerAddressMode.ClampToEdge,
+        AddressModeV = GpuSamplerAddressMode.ClampToEdge,
+        AddressModeW = GpuSamplerAddressMode.ClampToEdge,
+    };
+
+    /// <summary>Nearest-neighbor filtering with repeat addressing.</summary>
+    public static GpuSamplerCreateInfo NearestWrap => new()
+    {
+        MinFilter = GpuFilter.Nearest,
+        MagFilter = GpuFilter.Nearest,
+        MipmapMode = GpuSamplerMipmapMode.Nearest,
+        AddressModeU = GpuSamplerAddressMode.Repeat,
+        AddressModeV = GpuSamplerAddressMode.Repeat,
+        AddressModeW = GpuSamplerAddressMode.Repeat,
+    };
 
     internal SDL_GPUSamplerCreateInfo ToNative() => new()
     {
@@ -190,7 +237,7 @@ public readonly record struct GpuVertexAttribute(uint Location, uint BufferSlot,
 }
 
 /// <summary>Vertex input state for pipeline creation.</summary>
-public readonly record struct GpuVertexInputState
+public readonly struct GpuVertexInputState
 {
     /// <summary>The vertex buffer slot descriptions.</summary>
     public GpuVertexBufferDescription[]? VertexBufferDescriptions { get; init; }
@@ -382,7 +429,7 @@ public readonly record struct GpuColorTargetDescription(GpuTextureFormat Format,
 }
 
 /// <summary>Render target formats for pipeline creation.</summary>
-public readonly record struct GpuGraphicsPipelineTargetInfo
+public readonly struct GpuGraphicsPipelineTargetInfo
 {
     /// <summary>The color target descriptions.</summary>
     public GpuColorTargetDescription[]? ColorTargetDescriptions { get; init; }
@@ -391,7 +438,7 @@ public readonly record struct GpuGraphicsPipelineTargetInfo
 }
 
 /// <summary>Graphics pipeline creation parameters.</summary>
-public readonly record struct GpuGraphicsPipelineCreateInfo
+public readonly struct GpuGraphicsPipelineCreateInfo
 {
     /// <summary>The vertex shader.</summary>
     public required GpuShader VertexShader { get; init; }

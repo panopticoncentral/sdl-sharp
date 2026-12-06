@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SdlSharp.Native;
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Surface;
@@ -7,7 +8,7 @@ namespace SdlSharp.Graphics;
 /// <summary>
 /// A managed wrapper around an SDL surface (SDL_Surface).
 /// </summary>
-public sealed unsafe class Surface : IDisposable
+public sealed unsafe class Surface : IDisposable, IEquatable<Surface>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -263,20 +264,19 @@ public sealed unsafe class Surface : IDisposable
         Check(SDL_SavePNG(Handle, ToUtf8(file)));
 
     /// <summary>Locks packed pixel rows until the returned lease is disposed.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
     public PixelLock Lock()
     {
         var handle = Handle;
-        if (((uint)Format >> 28) != 1) throw new NotSupportedException("Pixel locks require a packed pixel format.");
-        var rowBytes = PixelFormatDetails.Get(Format).GetRowByteCount(Width);
-        var lease = Lifetime.RetainExclusive();
+        if (!PixelConverter.IsPackedSinglePlane(Format)) throw new NotSupportedException("Pixel locks require a packed pixel format.");
+        var rowBytes = PixelConverter.PackedRowBytes(Format, Width);
+        Lifetime.AcquireExclusive();
         try
         {
             Check(SDL_LockSurface(handle));
             return new PixelLock((nint)handle->pixels, handle->pitch, rowBytes, handle->h,
-                () => { SDL_UnlockSurface(handle); lease.Dispose(); });
+                () => { SDL_UnlockSurface(handle); Lifetime.ReleaseExclusive(); });
         }
-        catch { lease.Dispose(); throw; }
+        catch { Lifetime.ReleaseExclusive(); throw; }
     }
 
     /// <summary>
@@ -323,70 +323,73 @@ public sealed unsafe class Surface : IDisposable
     /// <summary>
     /// Performs a fast blit from this surface to a destination surface.
     /// </summary>
-    /// <param name="srcRect">The source rectangle, or <c>null</c> for the entire surface.</param>
-    /// <param name="dst">The destination surface.</param>
-    /// <param name="dstRect">The destination position/rectangle, or <c>null</c> for (0,0).</param>
-    public void Blit(Rectangle? srcRect, Surface dst, Rectangle? dstRect)
+    /// <param name="destination">The destination surface.</param>
+    /// <param name="sourceRect">The source rectangle, or <c>null</c> for the entire surface.</param>
+    /// <param name="destinationRect">The destination position/rectangle, or <c>null</c> for (0,0).</param>
+    public void Blit(Surface destination, Rectangle? sourceRect = null, Rectangle? destinationRect = null)
     {
+        ArgumentNullException.ThrowIfNull(destination);
         SDL_Rect nSrc;
         SDL_Rect nDst;
         var pSrc = (SDL_Rect*)null;
         var pDst = (SDL_Rect*)null;
 
-        if (srcRect is { } sr)
+        if (sourceRect is { } sr)
         {
             nSrc = sr.ToNative();
             pSrc = &nSrc;
         }
 
-        if (dstRect is { } dr)
+        if (destinationRect is { } dr)
         {
             nDst = dr.ToNative();
             pDst = &nDst;
         }
 
-        Check(SDL_BlitSurface(Handle, pSrc, dst.Handle, pDst));
+        Check(SDL_BlitSurface(Handle, pSrc, destination.Handle, pDst));
     }
 
     /// <summary>
     /// Performs a scaled blit from this surface to a destination surface.
     /// </summary>
-    /// <param name="srcRect">The source rectangle, or <c>null</c> for the entire surface.</param>
-    /// <param name="dst">The destination surface.</param>
-    /// <param name="dstRect">The destination rectangle, or <c>null</c> for the entire destination.</param>
+    /// <param name="destination">The destination surface.</param>
+    /// <param name="sourceRect">The source rectangle, or <c>null</c> for the entire surface.</param>
+    /// <param name="destinationRect">The destination rectangle, or <c>null</c> for the entire destination.</param>
     /// <param name="scaleMode">The scaling algorithm to use.</param>
-    public void BlitScaled(Rectangle? srcRect, Surface dst, Rectangle? dstRect, ScaleMode scaleMode)
+    public void BlitScaled(Surface destination, Rectangle? sourceRect = null, Rectangle? destinationRect = null, ScaleMode scaleMode = ScaleMode.Linear)
     {
+        ArgumentNullException.ThrowIfNull(destination);
         SDL_Rect nSrc;
         SDL_Rect nDst;
         var pSrc = (SDL_Rect*)null;
         var pDst = (SDL_Rect*)null;
 
-        if (srcRect is { } sr)
+        if (sourceRect is { } sr)
         {
             nSrc = sr.ToNative();
             pSrc = &nSrc;
         }
 
-        if (dstRect is { } dr)
+        if (destinationRect is { } dr)
         {
             nDst = dr.ToNative();
             pDst = &nDst;
         }
 
-        Check(SDL_BlitSurfaceScaled(Handle, pSrc, dst.Handle, pDst, (SDL_ScaleMode)scaleMode));
+        Check(SDL_BlitSurfaceScaled(Handle, pSrc, destination.Handle, pDst, (SDL_ScaleMode)scaleMode));
     }
 
     /// <summary>
     /// Performs a stretched pixel copy from this surface to a destination surface, which may
     /// be of a different format. Unlike <see cref="BlitScaled"/>, no clipping is applied.
     /// </summary>
-    /// <param name="sourceRect">The source rectangle, or <c>null</c> for the entire surface.</param>
     /// <param name="destination">The destination surface.</param>
+    /// <param name="sourceRect">The source rectangle, or <c>null</c> for the entire surface.</param>
     /// <param name="destinationRect">The destination rectangle, or <c>null</c> for the entire destination.</param>
     /// <param name="scaleMode">The scaling algorithm to use.</param>
-    public void Stretch(Surface destination, Rectangle? sourceRect, Rectangle? destinationRect, ScaleMode scaleMode)
+    public void Stretch(Surface destination, Rectangle? sourceRect = null, Rectangle? destinationRect = null, ScaleMode scaleMode = ScaleMode.Linear)
     {
+        ArgumentNullException.ThrowIfNull(destination);
         SDL_Rect nSrc;
         SDL_Rect nDst;
         var pSrc = (SDL_Rect*)null;
@@ -762,6 +765,28 @@ public sealed unsafe class Surface : IDisposable
         }
     }
 
+    /// <summary>Decodes a BMP image from memory.</summary>
+    public static Surface LoadBmp(ReadOnlySpan<byte> encoded)
+    {
+        if (encoded.IsEmpty) throw new ArgumentException("Encoded data is empty.", nameof(encoded));
+        fixed (byte* data = encoded)
+        {
+            using var stream = new UnmanagedMemoryStream(data, encoded.Length);
+            return LoadBmp(stream);
+        }
+    }
+
+    /// <summary>Decodes a PNG image from memory.</summary>
+    public static Surface LoadPng(ReadOnlySpan<byte> encoded)
+    {
+        if (encoded.IsEmpty) throw new ArgumentException("Encoded data is empty.", nameof(encoded));
+        fixed (byte* data = encoded)
+        {
+            using var stream = new UnmanagedMemoryStream(data, encoded.Length);
+            return LoadPng(stream);
+        }
+    }
+
     /// <summary>Loads an image from a managed stream, leaving it open.</summary>
     public static Surface Load(Stream stream)
     {
@@ -826,8 +851,8 @@ public sealed unsafe class Surface : IDisposable
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-        if (((uint)format >> 28) != 1) throw new ArgumentException("Managed memory surfaces require a packed format.", nameof(format));
-        var rowBytes = PixelFormatDetails.Get(format).GetRowByteCount(width);
+        if (!PixelConverter.IsPackedSinglePlane(format)) throw new ArgumentException("Managed memory surfaces require a packed format.", nameof(format));
+        var rowBytes = PixelConverter.PackedRowBytes(format, width);
         BufferBounds.Check(pixels.Length, height, rowBytes, pitch, nameof(pixels));
         var pin = pixels.Pin();
         var release = new SdlScope(pin.Dispose, threadAffine: false);
@@ -846,4 +871,19 @@ public sealed unsafe class Surface : IDisposable
         }
         catch { release.Dispose(); throw; }
     }
+
+    /// <inheritdoc/>
+    public bool Equals(Surface? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Surface other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two surface wrappers by underlying native identity.</summary>
+    public static bool operator ==(Surface? left, Surface? right) => Equals(left, right);
+
+    /// <summary>Compares two surface wrappers by underlying native identity.</summary>
+    public static bool operator !=(Surface? left, Surface? right) => !Equals(left, right);
 }

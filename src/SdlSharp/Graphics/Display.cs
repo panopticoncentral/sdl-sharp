@@ -84,7 +84,14 @@ public readonly record struct Display(uint Id)
     /// <summary>
     /// Gets the content scale of this display.
     /// </summary>
-    public float ContentScale => SDL_GetDisplayContentScale(new SDL_DisplayID(Id));
+    public float ContentScale
+    {
+        get
+        {
+            var scale = SDL_GetDisplayContentScale(new SDL_DisplayID(Id));
+            return scale == 0f ? throw new SdlException() : scale;
+        }
+    }
 
     /// <summary>
     /// Gets information about the desktop's display mode.

@@ -66,7 +66,7 @@ internal static unsafe class HidStorageTests
             check(device.GetFeatureReport(9, bytes) == 3 && bytes[0] == 9 && native.ReportId == 9, "HID feature input initializes ID");
             check(device.GetInputReport(4, bytes) == 3 && bytes[0] == 4 && native.ReportId == 4, "HID control input initializes ID");
             check(device.GetReportDescriptor(bytes) == 3 && bytes[0] == 10, "HID descriptor uses byte capacity");
-            check(device.Manufacturer == "maker é" && device.Product == "product 🕹" && device.SerialNumber == "serial 中" && device.GetIndexedString(7) == "index 7", "All HID string APIs use native wchar width");
+            check(device.GetManufacturer() == "maker é" && device.GetProduct() == "product 🕹" && device.GetSerialNumber() == "serial 中" && device.GetIndexedString(7) == "index 7", "All HID string APIs use native wchar width");
             foreach (var action in new Action[] { () => device.Read([]), () => device.Write([]), () => device.SendFeatureReport([]), () => device.GetFeatureReport(0, []), () => device.GetInputReport(0, []), () => device.GetReportDescriptor([]) })
                 Throws<ArgumentException>(action, "Empty HID buffer rejected before transport");
             Parallel.For(0, 100, _ => device.Read(new byte[8]));

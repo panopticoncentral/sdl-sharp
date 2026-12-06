@@ -12,7 +12,7 @@ namespace SdlSharp.Graphics;
 /// <summary>
 /// A managed wrapper around an SDL window (SDL_Window).
 /// </summary>
-public sealed unsafe class Window : IDisposable
+public sealed unsafe class Window : IDisposable, IEquatable<Window>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -181,7 +181,11 @@ public sealed unsafe class Window : IDisposable
     public string? Title
     {
         get => Marshal.PtrToStringUTF8((nint)SDL_GetWindowTitle(Handle));
-        set => Check(SDL_SetWindowTitle(Handle, ToUtf8(value)));
+        set
+        {
+            using var utf8 = Utf8Scratch.Optional(value, stackalloc byte[256], nameof(value));
+            Check(SDL_SetWindowTitle(Handle, utf8.Span));
+        }
     }
 
     /// <summary>
@@ -253,19 +257,37 @@ public sealed unsafe class Window : IDisposable
     /// </summary>
     public float Opacity
     {
-        get => SDL_GetWindowOpacity(Handle);
+        get
+        {
+            var opacity = SDL_GetWindowOpacity(Handle);
+            return opacity < 0f ? throw new SdlException() : opacity;
+        }
         set => Check(SDL_SetWindowOpacity(Handle, value));
     }
 
     /// <summary>
     /// Gets the pixel density of the window.
     /// </summary>
-    public float PixelDensity => SDL_GetWindowPixelDensity(Handle);
+    public float PixelDensity
+    {
+        get
+        {
+            var density = SDL_GetWindowPixelDensity(Handle);
+            return density <= 0f ? throw new SdlException() : density;
+        }
+    }
 
     /// <summary>
     /// Gets the content display scale relative to the window's pixel size.
     /// </summary>
-    public float DisplayScale => SDL_GetWindowDisplayScale(Handle);
+    public float DisplayScale
+    {
+        get
+        {
+            var scale = SDL_GetWindowDisplayScale(Handle);
+            return scale <= 0f ? throw new SdlException() : scale;
+        }
+    }
 
     // --- Window state ---
 
@@ -420,7 +442,7 @@ public sealed unsafe class Window : IDisposable
         var state = surface.Lifetime;
         state.Validate = () =>
         {
-            if (SDL_GetWindowSurface(window) != pointer) { state.Invalidate(); throw new ObjectDisposedException(nameof(Surface), "The window surface was replaced."); }
+            if (!SDL_WindowHasSurface(window) || SDL_GetWindowSurface(window) != pointer) { state.Invalidate(); throw new ObjectDisposedException(nameof(Surface), "The window surface was replaced."); }
         };
         return surface;
     }
@@ -729,8 +751,22 @@ public sealed unsafe class Window : IDisposable
     /// <returns>The hit test result for the point.</returns>
     public delegate HitTestResult HitTestHandler(Window window, Point area);
 
-    private CallbackHandle _hitTestHandle;
-    private sealed record HitTestHolder(Window Window, HitTestHandler Handler);
+    private sealed class HitTestSlot
+    {
+        internal CallbackHandle Handle;
+        internal void Free()
+        {
+            var handle = Handle;
+            Handle = default;
+            handle.Free();
+        }
+    }
+
+    private sealed class HitTestHolder(SDL_Window* window, HitTestHandler handler)
+    {
+        internal readonly Window Window = new(window, ownsHandle: false);
+        internal readonly HitTestHandler Handler = handler;
+    }
 
     /// <summary>
     /// Sets or clears (<c>null</c>) the hit-test callback used for custom window dragging
@@ -745,12 +781,15 @@ public sealed unsafe class Window : IDisposable
     {
         var window = Handle;
         CallbackErrors.EnsureOutsideCallback();
-        var previous = _hitTestHandle;
-        var next = handler == null ? default : CallbackHandle.Alloc(new HitTestHolder(this, handler));
+        var createdSlot = false;
+        var slot = Lifetime.GetOrCreateAttachment(() => { createdSlot = true; return new HitTestSlot(); });
+        if (createdSlot) Lifetime.AddCleanup(slot.Free);
+
+        var previous = slot.Handle;
+        var next = handler == null ? default : CallbackHandle.Alloc(new HitTestHolder(window, handler));
         try { Check(SDL_SetWindowHitTest(window, handler == null ? null : &HitTestCallback, (void*)(nint)next)); }
         catch { next.Free(); throw; }
-        _hitTestHandle = next;
-        if (next.IsAllocated) Lifetime.AddCleanup(next.Free);
+        slot.Handle = next;
         previous.Free();
     }
 
@@ -760,8 +799,9 @@ public sealed unsafe class Window : IDisposable
         try
         {
             using var callbackScope = CallbackErrors.Enter();
-            var holder = (HitTestHolder)CallbackHandle.FromIntPtr((nint)userdata).Target!;
-            return (SDL_HitTestResult)holder.Handler(holder.Window, Point.FromNative(*area));
+            if (CallbackHandle.FromIntPtr((nint)userdata).Target is HitTestHolder holder)
+                return (SDL_HitTestResult)holder.Handler(holder.Window, Point.FromNative(*area));
+            return SDL_HitTestResult.SDL_HITTEST_NORMAL;
         }
         catch (Exception error)
         {
@@ -809,41 +849,10 @@ public sealed unsafe class Window : IDisposable
     public void GlSwap() => Check(SDL_GL_SwapWindow(Handle));
 
     private int _dependentCount;
-    private readonly Stack<IDisposable> _dependentLeases = new();
     internal void ValidateDependentOwner() { _ = Handle; if (!_ownsHandle) throw new ArgumentException("Pass the original owning SDL wrapper; borrowed aliases cannot retain native lifetime."); }
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    internal void RetainDependent() { ValidateDependentOwner(); _dependentLeases.Push(Lifetime.Retain()); _dependentCount++; }
-    internal void ReleaseDependent() { _dependentLeases.Pop().Dispose(); _dependentCount--; }
+    internal void RetainDependent() { ValidateDependentOwner(); Lifetime.AddLease(); Interlocked.Increment(ref _dependentCount); }
+    internal void ReleaseDependent() { Interlocked.Decrement(ref _dependentCount); Lifetime.RemoveLease(); }
 
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (_dependentCount != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
-        if (_ownsHandle && _handle != null && Lifetime.IsAlive) Lifetime.EnsureCanDestroy();
-        if (_hitTestHandle.IsAllocated)
-        {
-            if (!_ownsHandle && _handle != null && Lifetime.IsAlive)
-            {
-                Lifetime.Check();
-                CallbackErrors.EnsureOutsideCallback();
-                // A non-owning wrapper doesn't destroy the underlying SDL window, which
-                // stays alive and would otherwise keep calling back into a freed CallbackHandle.
-                _ = SDL_SetWindowHitTest(_handle, null, null);
-            }
-
-            _hitTestHandle.Free();
-            _hitTestHandle = default;
-        }
-
-        if (_ownsHandle && _handle != null)
-        {
-            Lifetime.Release(() =>
-            {
-                SDL_DestroyWindow(_handle);
-            });
-        }
-        _handle = null;
-    }
     /// <summary>Gets a copy of the window display's ICC color profile.</summary>
     public byte[] GetIccProfile()
     {
@@ -852,5 +861,34 @@ public sealed unsafe class Window : IDisposable
         if (data == null) throw new SdlException();
         try { return new ReadOnlySpan<byte>(data, checked((int)size)).ToArray(); }
         finally { SDL_free(data); }
+    }
+
+    /// <inheritdoc/>
+    public bool Equals(Window? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Window other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two window wrappers by underlying native identity.</summary>
+    public static bool operator ==(Window? left, Window? right) => Equals(left, right);
+
+    /// <summary>Compares two window wrappers by underlying native identity.</summary>
+    public static bool operator !=(Window? left, Window? right) => !Equals(left, right);
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (Volatile.Read(ref _dependentCount) != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
+        if (_ownsHandle && _handle != null)
+        {
+            Lifetime.Release(() =>
+            {
+                SDL_DestroyWindow(_handle);
+            });
+        }
+        _handle = null;
     }
 }

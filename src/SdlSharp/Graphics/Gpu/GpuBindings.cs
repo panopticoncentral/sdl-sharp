@@ -82,10 +82,13 @@ public readonly record struct GpuColorTargetInfo
 /// <summary>The depth/stencil render target for a render pass.</summary>
 public readonly record struct GpuDepthStencilTargetInfo
 {
+    /// <summary>Creates a depth/stencil target info with <see cref="ClearDepth"/> defaulting to 1.0f.</summary>
+    public GpuDepthStencilTargetInfo() { }
+
     /// <summary>The texture to use as the depth/stencil target.</summary>
     public required GpuTexture Texture { get; init; }
-    /// <summary>The clear depth value, used when <see cref="LoadOp"/> is <see cref="GpuLoadOp.Clear"/>.</summary>
-    public float ClearDepth { get; init; }
+    /// <summary>The clear depth value, used when <see cref="LoadOp"/> is <see cref="GpuLoadOp.Clear"/>. Defaults to 1.0f.</summary>
+    public float ClearDepth { get; init; } = 1.0f;
     /// <summary>How the depth is loaded at the beginning of the pass.</summary>
     public GpuLoadOp LoadOp { get; init; }
     /// <summary>How the depth is stored at the end of the pass.</summary>

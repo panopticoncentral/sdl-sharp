@@ -62,7 +62,7 @@ public static unsafe class TouchDevice
             for (var i = 0; i < count; i++)
             {
                 var f = fingers[i];
-                result[i] = new Finger((long)f->id, f->x, f->y, f->pressure);
+                result[i] = new Finger(f->id, f->x, f->y, f->pressure);
             }
             return result;
         }

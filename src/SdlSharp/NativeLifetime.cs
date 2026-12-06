@@ -9,19 +9,21 @@ namespace SdlSharp;
 internal sealed class NativeLifetime
 {
     private static readonly Dictionary<(Type, nint), NativeLifetime> Registry = new();
-    private readonly ConcurrentDictionary<NativeLifetime, byte> _children = new();
-    private readonly ConcurrentQueue<Action> _cleanup = new();
+    private ConcurrentDictionary<NativeLifetime, byte>? _children;
+    private ConcurrentQueue<Action>? _cleanup;
     private readonly (Type, nint) _key;
     private readonly int _thread;
     internal object? Attachment;
     internal Action? Validate;
-    internal bool HasOwners => _owners != 0;
+    internal bool HasOwners => Volatile.Read(ref _owners) != 0;
+    internal bool IsLastOwner => Volatile.Read(ref _owners) <= 1;
     private int _owners;
     private int _leases;
     private int _alive = 1;
     private NativeLifetime? _parent;
     internal readonly object? Session = Application.CurrentSession;
     internal bool IsAlive => Volatile.Read(ref _alive) != 0 && (_parent?.IsAlive ?? true);
+
     internal static NativeLifetime Get(Type kind, nint handle, bool owns, bool threadAffine = false, NativeLifetime? parent = null)
     {
         if (handle == 0) throw new ArgumentException("A native handle cannot be null.");
@@ -31,91 +33,192 @@ internal sealed class NativeLifetime
                 Registry[(kind, handle)] = state = new(kind, handle, threadAffine);
             // An independently opened reference must survive destruction of the
             // owner through which this identity was first observed as a borrow.
-            if (owns && state._owners == 0 && parent == null && state._parent != null) state.SetParent(null);
-            if (parent != null && state._parent == null && (owns || state._owners == 0)) state.SetParent(parent);
+            if (owns && Volatile.Read(ref state._owners) == 0 && parent == null && state._parent != null) state.SetParent(null);
+            if (parent != null && state._parent == null && (owns || Volatile.Read(ref state._owners) == 0)) state.SetParent(parent);
             if (owns) Interlocked.Increment(ref state._owners);
             return state;
         }
     }
+
     private NativeLifetime(Type kind, nint handle, bool threadAffine)
     {
         _key = (kind, handle);
         _thread = threadAffine ? Environment.CurrentManagedThreadId : 0;
     }
+
+    private ConcurrentDictionary<NativeLifetime, byte> Children
+    {
+        get
+        {
+            var children = Volatile.Read(ref _children);
+            if (children != null) return children;
+            var created = new ConcurrentDictionary<NativeLifetime, byte>();
+            return Interlocked.CompareExchange(ref _children, created, null) ?? created;
+        }
+    }
+
+    private ConcurrentQueue<Action> Cleanup
+    {
+        get
+        {
+            var cleanup = Volatile.Read(ref _cleanup);
+            if (cleanup != null) return cleanup;
+            var created = new ConcurrentQueue<Action>();
+            return Interlocked.CompareExchange(ref _cleanup, created, null) ?? created;
+        }
+    }
+
+    internal T GetOrCreateAttachment<T>(Func<T> factory) where T : class
+    {
+        if (Volatile.Read(ref Attachment) is T existing) return existing;
+        var created = factory();
+        return (T)(Interlocked.CompareExchange(ref Attachment, created, null) ?? created);
+    }
+
     internal void Check()
     {
-        ObjectDisposedException.ThrowIf(!IsAlive, _key.Item1.Name);
+        ObjectDisposedException.ThrowIf(!IsAlive, _key.Item1);
         _parent?.Check();
         Validate?.Invoke();
         if (_thread != 0 && _thread != Environment.CurrentManagedThreadId)
             throw new InvalidOperationException("This SDL resource must be used on its creating thread.");
     }
+
     internal void SetParent(NativeLifetime? parent)
     {
         Check();
-        if (parent == null) { _parent?._children.TryRemove(this, out _); _parent = null; return; }
+        if (parent == null)
+        {
+            _parent?._children?.TryRemove(this, out _);
+            _parent = null;
+            return;
+        }
+
         parent.Check();
         if (ReferenceEquals(parent, this)) return;
         for (var p = parent; p != null; p = p._parent)
             if (ReferenceEquals(p, this)) throw new InvalidOperationException("Cyclic SDL ownership.");
-        _parent?._children.TryRemove(this, out _);
+        _parent?._children?.TryRemove(this, out _);
         _parent = parent;
-        parent._children.TryAdd(this, 0);
+        parent.Children.TryAdd(this, 0);
     }
-    internal void AddCleanup(Action cleanup) { Check(); _cleanup.Enqueue(cleanup); }
-    internal IDisposable Retain()
-    {
-        Check(); Interlocked.Increment(ref _leases);
-        return new SdlScope(() => Interlocked.Decrement(ref _leases), threadAffine: false);
-    }
-    private int _exclusive;
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    internal IDisposable RetainExclusive()
+
+    internal void AddCleanup(Action cleanup) { Check(); Cleanup.Enqueue(cleanup); }
+
+    internal void AddLease()
     {
         Check();
-        if (Interlocked.CompareExchange(ref _exclusive, 1, 0) != 0) throw new InvalidOperationException("This resource is already mapped.");
-        var lease = Retain();
-        return new SdlScope(() => { lease.Dispose(); Volatile.Write(ref _exclusive, 0); });
+        Interlocked.Increment(ref _leases);
     }
+
+    internal void RemoveLease() => Interlocked.Decrement(ref _leases);
+
+    internal IDisposable Retain()
+    {
+        AddLease();
+        return new SdlScope(RemoveLease, threadAffine: false);
+    }
+
+    private int _exclusive;
+
+    internal void AcquireExclusive()
+    {
+        Check();
+        if (Interlocked.CompareExchange(ref _exclusive, 1, 0) != 0)
+            throw new InvalidOperationException("This resource is already mapped.");
+        Interlocked.Increment(ref _leases);
+    }
+
+    internal void ReleaseExclusive()
+    {
+        Interlocked.Decrement(ref _leases);
+        Volatile.Write(ref _exclusive, 0);
+    }
+
+    internal IDisposable RetainExclusive()
+    {
+        AcquireExclusive();
+        return new SdlScope(ReleaseExclusive);
+    }
+
     internal void EnsureLeaseCountAtMost(int count)
     {
         Check();
-        if (_leases > count) throw new InvalidOperationException("Release dependent operations before changing this resource.");
+        if (Volatile.Read(ref _leases) > count) throw new InvalidOperationException("Release dependent operations before changing this resource.");
     }
+
     internal void InvalidateChildren(Type kind)
     {
-        var states = _children.Keys.Where(child => child._key.Item1 == kind).ToArray();
+        var children = Volatile.Read(ref _children);
+        if (children == null || children.IsEmpty) return;
+        var states = children.Keys.Where(child => child._key.Item1 == kind).ToArray();
         foreach (var state in states) state.EnsureCanDestroy();
         foreach (var state in states) state.Invalidate();
     }
+
     internal void EnsureCanDestroy()
     {
-        Check(); CallbackErrors.EnsureOutsideCallback();
-        if (_leases != 0) throw new InvalidOperationException("Release outstanding SDL leases or dependent resources first.");
-        foreach (var child in _children.Keys.ToArray()) if (child.IsAlive) child.EnsureCanDestroy();
+        Check();
+        CallbackErrors.EnsureOutsideCallback();
+        if (Volatile.Read(ref _leases) != 0) throw new InvalidOperationException("Release outstanding SDL leases or dependent resources first.");
+        var children = Volatile.Read(ref _children);
+        if (children != null && !children.IsEmpty)
+        {
+            foreach (var child in children.Keys.ToArray())
+                if (child.IsAlive) child.EnsureCanDestroy();
+        }
     }
+
     internal void Release(Action destroy)
     {
         if (!IsAlive) return;
-        EnsureCanDestroy();
+        // Only the final managed owner destroys the native resource; earlier
+        // closes of ref-counted SDL handles (e.g. Joystick/Gamepad/Haptic)
+        // decrement SDL's native refcount while leaving shared leases valid.
+        if (Volatile.Read(ref _owners) <= 1)
+        {
+            EnsureCanDestroy();
+        }
+        else
+        {
+            Check();
+            CallbackErrors.EnsureOutsideCallback();
+        }
+
         destroy();
         if (Interlocked.Decrement(ref _owners) <= 0) Invalidate();
     }
+
     internal void Invalidate()
     {
         if (Interlocked.Exchange(ref _alive, 0) == 0) return;
-        foreach (var child in _children.Keys.ToArray()) child.Invalidate();
-        _children.Clear();
-        _parent?._children.TryRemove(this, out _);
-        while (_cleanup.TryDequeue(out var cleanup)) { try { cleanup(); } catch (Exception e) { CallbackErrors.Capture(e); } }
-        lock (Registry) if (Registry.GetValueOrDefault(_key) == this) Registry.Remove(_key);
+        var children = Volatile.Read(ref _children);
+        if (children != null)
+        {
+            foreach (var child in children.Keys.ToArray()) child.Invalidate();
+            children.Clear();
+        }
+        _parent?._children?.TryRemove(this, out _);
+        var cleanup = Volatile.Read(ref _cleanup);
+        if (cleanup != null)
+        {
+            while (cleanup.TryDequeue(out var action))
+            {
+                try { action(); }
+                catch (Exception e) { CallbackErrors.Capture(e); }
+            }
+        }
+        lock (Registry)
+            if (Registry.GetValueOrDefault(_key) == this) Registry.Remove(_key);
     }
+
     internal static void CheckSessionShutdown(object session)
     {
         lock (Registry)
-            if (Registry.Values.Any(s => (s.Session == session || s.Session == null) && s.IsAlive && (s._owners != 0 || s._leases != 0)))
+            if (Registry.Values.Any(s => (s.Session == session || s.Session == null) && s.IsAlive && (Volatile.Read(ref s._owners) != 0 || Volatile.Read(ref s._leases) != 0)))
                 throw new InvalidOperationException("Dispose SDL resources and registrations before disposing the application.");
     }
+
     internal static void EndSession(object session)
     {
         NativeLifetime[] states;
@@ -147,7 +250,23 @@ internal static class CallbackErrors
     private static readonly ConcurrentQueue<ExceptionDispatchInfo> Errors = new();
     [ThreadStatic] private static int _depth;
     internal static void Capture(Exception e) => Errors.Enqueue(ExceptionDispatchInfo.Capture(e));
-    internal static SdlScope Enter() { _depth++; return new(() => _depth--); }
+
+    internal readonly ref struct DepthScope
+    {
+        private readonly bool _active;
+        internal DepthScope(bool active) => _active = active;
+        public void Dispose() { if (_active) _depth--; }
+    }
+
+    internal readonly ref struct SuspendScope
+    {
+        private readonly int _saved;
+        internal SuspendScope(int saved) => _saved = saved;
+        public void Dispose() => _depth = _saved;
+    }
+
+    internal static DepthScope Enter() { _depth++; return new(true); }
+    internal static SuspendScope SuspendForClose() { var saved = _depth; _depth = 0; return new(saved); }
     internal static void EnsureOutsideCallback()
     {
         if (_depth != 0) throw new InvalidOperationException("Native resources cannot be disposed from inside an SDL callback.");

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -27,13 +28,93 @@ public static unsafe partial class Common
             return null;
         }
 
-        if (s.Contains('\0')) throw new ArgumentException("SDL strings cannot contain embedded null characters.", nameof(s));
+        if (s.Contains('\0')) throw new ArgumentException("Strings cannot contain embedded null characters.", nameof(s));
 
         var byteCount = Encoding.UTF8.GetByteCount(s);
         var bytes = new byte[byteCount + 1];
         Encoding.UTF8.GetBytes(s, bytes);
         // bytes[byteCount] is already 0 (null terminator)
         return bytes;
+    }
+
+    /// <summary>
+    /// Converts a non-null string to a null-terminated UTF-8 byte array, throwing
+    /// <see cref="ArgumentNullException"/> if null or <see cref="ArgumentException"/>
+    /// if the string contains embedded NUL characters.
+    /// </summary>
+    internal static byte[] RequireUtf8(string s, [CallerArgumentExpression(nameof(s))] string? paramName = null)
+    {
+        ArgumentNullException.ThrowIfNull(s, paramName);
+        if (s.Contains('\0')) throw new ArgumentException("Strings cannot contain embedded null characters.", paramName);
+
+        var byteCount = Encoding.UTF8.GetByteCount(s);
+        var bytes = new byte[byteCount + 1];
+        Encoding.UTF8.GetBytes(s, bytes);
+        return bytes;
+    }
+
+    /// <summary>
+    /// Zero-allocation stack-backed UTF-8 encoder with <see cref="ArrayPool{T}"/> fallback
+    /// for transient native C string arguments.
+    /// </summary>
+    internal ref struct Utf8Scratch
+    {
+        private byte[]? _rented;
+        public ReadOnlySpan<byte> Span { get; private set; }
+
+        public static Utf8Scratch Require(string text, Span<byte> stackBuffer, [CallerArgumentExpression(nameof(text))] string? paramName = null)
+        {
+            ArgumentNullException.ThrowIfNull(text, paramName);
+            return Encode(text, stackBuffer, paramName);
+        }
+
+        public static Utf8Scratch Optional(string? text, Span<byte> stackBuffer, [CallerArgumentExpression(nameof(text))] string? paramName = null)
+        {
+            if (text is null) return default;
+            return Encode(text, stackBuffer, paramName);
+        }
+
+        public static Utf8Scratch Range(string? text, Span<byte> stackBuffer)
+        {
+            if (string.IsNullOrEmpty(text)) return default;
+            var byteCount = Encoding.UTF8.GetByteCount(text);
+            byte[]? rented = null;
+            Span<byte> dest = byteCount <= stackBuffer.Length
+                ? stackBuffer[..byteCount]
+                : (rented = ArrayPool<byte>.Shared.Rent(byteCount)).AsSpan(0, byteCount);
+            Encoding.UTF8.GetBytes(text, dest);
+            return new Utf8Scratch { _rented = rented, Span = dest };
+        }
+
+        public static Utf8Scratch RequireRange(string text, Span<byte> stackBuffer, [CallerArgumentExpression(nameof(text))] string? paramName = null)
+        {
+            ArgumentNullException.ThrowIfNull(text, paramName);
+            return Range(text, stackBuffer);
+        }
+
+        private static Utf8Scratch Encode(string text, Span<byte> stackBuffer, string? paramName)
+        {
+            if (text.Contains('\0')) throw new ArgumentException("Strings cannot contain embedded null characters.", paramName);
+            var byteCount = Encoding.UTF8.GetByteCount(text);
+            var required = byteCount + 1;
+            byte[]? rented = null;
+            Span<byte> dest = required <= stackBuffer.Length
+                ? stackBuffer[..required]
+                : (rented = ArrayPool<byte>.Shared.Rent(required)).AsSpan(0, required);
+            Encoding.UTF8.GetBytes(text, dest);
+            dest[byteCount] = 0;
+            return new Utf8Scratch { _rented = rented, Span = dest };
+        }
+
+        public void Dispose()
+        {
+            var rented = _rented;
+            if (rented is not null)
+            {
+                _rented = null;
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
     }
 
     /// <summary>

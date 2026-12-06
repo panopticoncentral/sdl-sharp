@@ -11,7 +11,7 @@ namespace SdlSharp;
 /// Tray APIs must be called on the main thread. Menus and entries are owned by
 /// the tray: they become invalid when the tray is disposed or an entry is removed.
 /// </summary>
-public sealed unsafe class Tray : IDisposable
+public sealed unsafe class Tray : IDisposable, IEquatable<Tray>
 {
     internal Native.SDL_Tray* Handle
     {
@@ -28,20 +28,22 @@ public sealed unsafe class Tray : IDisposable
 
     internal bool IsDisposed => _handle == null;
 
-    // One CallbackHandle per entry that has a managed callback, keyed by the native
-    // entry pointer. Freed when the entry's callback is replaced/cleared, when
-    // the entry is removed, or (for any still registered) at Dispose.
-    internal readonly Dictionary<nint, CallbackHandle> CallbackHandles = new();
-
-    internal Tray(Native.SDL_Tray* handle) { _handle = handle; Lifetime = NativeLifetime.Get(typeof(Tray), (nint)handle, true, threadAffine: true); }
+    internal Tray(Native.SDL_Tray* handle)
+    {
+        _handle = handle;
+        Lifetime = NativeLifetime.Get(typeof(Tray), (nint)handle, true, threadAffine: true);
+    }
 
     /// <summary>
     /// Creates a tray icon.
     /// </summary>
     /// <param name="icon">The icon image, or null for a platform default/blank icon.</param>
     /// <param name="tooltip">Tooltip text, or null.</param>
-    public static Tray Create(Graphics.Surface? icon = null, string? tooltip = null) =>
-        new(Check(SDL_CreateTray(icon != null ? icon.Handle : null, ToUtf8(tooltip))));
+    public static Tray Create(Graphics.Surface? icon = null, string? tooltip = null)
+    {
+        using var tooltipUtf8 = Utf8Scratch.Optional(tooltip, stackalloc byte[256], nameof(tooltip));
+        return new(Check(SDL_CreateTray(icon != null ? icon.Handle : null, tooltipUtf8.Span)));
+    }
 
     /// <summary>Replaces the tray icon.</summary>
     /// <param name="icon">The new icon, or null to remove it.</param>
@@ -49,7 +51,11 @@ public sealed unsafe class Tray : IDisposable
 
     /// <summary>Replaces the tooltip text.</summary>
     /// <param name="tooltip">The new tooltip, or null to remove it.</param>
-    public void SetTooltip(string? tooltip) => SDL_SetTrayTooltip(Handle, ToUtf8(tooltip));
+    public void SetTooltip(string? tooltip)
+    {
+        using var tooltipUtf8 = Utf8Scratch.Optional(tooltip, stackalloc byte[256], nameof(tooltip));
+        SDL_SetTrayTooltip(Handle, tooltipUtf8.Span);
+    }
 
     /// <summary>Creates the tray's root menu. Call at most once per tray (SDL contract).</summary>
     public TrayMenu CreateMenu() => new(Check(SDL_CreateTrayMenu(Handle)), this);
@@ -76,8 +82,8 @@ public sealed unsafe class Tray : IDisposable
         try
         {
             using var callbackScope = CallbackErrors.Enter();
-            var holder = (TrayEntry.CallbackHolder)CallbackHandle.FromIntPtr((nint)userdata).Target!;
-            holder.Callback(new TrayEntry(entry, holder.Tray));
+            if (CallbackHandle.FromIntPtr((nint)userdata).Target is TrayEntry.CallbackHolder holder)
+                holder.Callback(new TrayEntry(entry, holder.Tray));
         }
         catch (Exception error)
         {
@@ -85,6 +91,21 @@ public sealed unsafe class Tray : IDisposable
             // Exceptions must not cross the native boundary.
         }
     }
+
+    /// <inheritdoc/>
+    public bool Equals(Tray? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Tray other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two tray wrappers by underlying native identity.</summary>
+    public static bool operator ==(Tray? left, Tray? right) => Equals(left, right);
+
+    /// <summary>Compares two tray wrappers by underlying native identity.</summary>
+    public static bool operator !=(Tray? left, Tray? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
@@ -95,15 +116,5 @@ public sealed unsafe class Tray : IDisposable
         }
 
         _handle = null;
-
-        lock (CallbackHandles)
-        {
-            foreach (var (_, handle) in CallbackHandles)
-            {
-                handle.Free();
-            }
-
-            CallbackHandles.Clear();
-        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SdlSharp.Native;
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Render;
@@ -7,7 +8,7 @@ namespace SdlSharp.Graphics;
 /// <summary>
 /// A managed wrapper around an SDL texture (SDL_Texture).
 /// </summary>
-public sealed unsafe class Texture : IDisposable
+public sealed unsafe class Texture : IDisposable, IEquatable<Texture>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -435,22 +436,21 @@ public sealed unsafe class Texture : IDisposable
     }
 
     /// <summary>Locks packed pixels for writing. Dispose the returned lease on this thread to upload the changes.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
     public PixelLock Lock(Rectangle? rectangle = null)
     {
         var area = ValidateArea(rectangle);
-        if (((uint)Format >> 28) != 1) throw new NotSupportedException("Row mappings require a packed RGB or indexed format; update YUV planes explicitly.");
+        if (!PixelConverter.IsPackedSinglePlane(Format)) throw new NotSupportedException("Row mappings require a packed RGB, indexed, or packed YUV format; update planar YUV textures explicitly.");
         var rowBytes = PackedRowBytes(area.W);
         var handle = Handle;
-        var lease = Lifetime.RetainExclusive();
+        Lifetime.AcquireExclusive();
         try
         {
             var native = area.ToNative();
             Check(SDL_LockTexture(handle, &native, out var pixels, out var pitch));
             return new PixelLock((nint)pixels, pitch, rowBytes, area.H,
-                () => { SDL_UnlockTexture(handle); lease.Dispose(); });
+                () => { SDL_UnlockTexture(handle); Lifetime.ReleaseExclusive(); });
         }
-        catch { lease.Dispose(); throw; }
+        catch { Lifetime.ReleaseExclusive(); throw; }
     }
 
     private Rectangle ValidateArea(Rectangle? rectangle)
@@ -463,10 +463,38 @@ public sealed unsafe class Texture : IDisposable
 
     private int PackedRowBytes(int width)
     {
-        if (Format is PixelFormat.Yuy2 or PixelFormat.Uyvy or PixelFormat.Yvyu) return checked(((width + 1) / 2) * 4);
-        if (((uint)Format >> 28) != 1) throw new ArgumentException("This mapping requires a packed texture format.");
-        return PixelFormatDetails.Get(Format).GetRowByteCount(width);
+        if (!PixelConverter.IsPackedSinglePlane(Format)) throw new ArgumentException("This mapping requires a packed texture format.");
+        return PixelConverter.PackedRowBytes(Format, width);
     }
+
+    /// <summary>Locks this texture as a borrowed surface until the returned lease is disposed.</summary>
+    public TextureSurfaceLock LockToSurface(Rectangle? rectangle = null)
+    {
+        var area = ValidateArea(rectangle).ToNative();
+        var handle = Handle;
+        Lifetime.AcquireExclusive();
+        try
+        {
+            Check(SDL_LockTextureToSurface(handle, &area, out var surface));
+            return new TextureSurfaceLock(new Surface(surface, false, Lifetime), () => { SDL_UnlockTexture(handle); Lifetime.ReleaseExclusive(); });
+        }
+        catch { Lifetime.ReleaseExclusive(); throw; }
+    }
+
+    /// <inheritdoc/>
+    public bool Equals(Texture? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Texture other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two texture wrappers by underlying native identity.</summary>
+    public static bool operator ==(Texture? left, Texture? right) => Equals(left, right);
+
+    /// <summary>Compares two texture wrappers by underlying native identity.</summary>
+    public static bool operator !=(Texture? left, Texture? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
@@ -479,19 +507,5 @@ public sealed unsafe class Texture : IDisposable
             });
         }
         _handle = null;
-    }
-    /// <summary>Locks this texture as a borrowed surface until the returned lease is disposed.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    public TextureSurfaceLock LockToSurface(Rectangle? rectangle = null)
-    {
-        var area = ValidateArea(rectangle).ToNative();
-        var handle = Handle;
-        var lease = Lifetime.RetainExclusive();
-        try
-        {
-            Check(SDL_LockTextureToSurface(handle, &area, out var surface));
-            return new TextureSurfaceLock(new Surface(surface, false, Lifetime), () => { SDL_UnlockTexture(handle); lease.Dispose(); });
-        }
-        catch { lease.Dispose(); throw; }
     }
 }

@@ -1,10 +1,19 @@
+using System.Runtime.CompilerServices;
+
 namespace SdlSharp.Input;
+
+/// <summary>Fixed six-float sensor payload, avoiding per-event heap allocations.</summary>
+[InlineArray(6)]
+public struct SensorData
+{
+    private float _element0;
+}
 
 /// <summary>Event data for sensor updates.</summary>
 /// <param name="Which">The sensor instance ID.</param>
 /// <param name="Data">Up to six sensor values.</param>
 /// <param name="SensorTimestamp">The sensor reading timestamp, in nanoseconds.</param>
-public readonly record struct SensorEventArgs(uint Which, float[] Data, ulong SensorTimestamp);
+public readonly record struct SensorEventArgs(uint Which, SensorData Data, ulong SensorTimestamp);
 
 /// <summary>Event data for audio-device hotplug events.</summary>
 /// <param name="Type">The specific audio device event type.</param>

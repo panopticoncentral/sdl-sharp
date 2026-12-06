@@ -108,9 +108,17 @@ public sealed unsafe class VirtualJoystick : IDisposable
     {
         if (_disposed) return;
         _lifetime.EnsureCanDestroy();
-        Device.Dispose();
-        _lifetime.Release(() => Check(SDL_DetachVirtualJoystick(Id)));
-        _disposed = true;
+        if (Device.Lifetime is { IsAlive: true, IsLastOwner: true })
+            Device.Lifetime.EnsureCanDestroy();
+        try
+        {
+            Device.Dispose();
+        }
+        finally
+        {
+            _disposed = true;
+            _lifetime.Release(() => Check(SDL_DetachVirtualJoystick(Id)));
+        }
     }
     private static VirtualJoystickOptions? Options(void* data) => CallbackHandle.FromIntPtr((nint)data).Target as VirtualJoystickOptions;
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 using SdlSharp.Native;
@@ -14,6 +15,11 @@ public readonly record struct FPoint(float X, float Y)
     /// A point at the origin (0, 0).
     /// </summary>
     public static readonly FPoint Zero = new(0f, 0f);
+
+    /// <summary>Converts to a <see cref="Vector2"/>.</summary>
+    public static implicit operator Vector2(FPoint p) => new(p.X, p.Y);
+    /// <summary>Converts from a <see cref="Vector2"/>.</summary>
+    public static implicit operator FPoint(Vector2 v) => new(v.X, v.Y);
 
     internal SDL_FPoint ToNative() => new() { x = X, y = Y };
 

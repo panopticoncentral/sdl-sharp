@@ -4,12 +4,16 @@ using static SdlSharp.Native.Pixels;
 namespace SdlSharp.Graphics;
 
 /// <summary>
-/// Details about the format of a pixel. Returned from a shared cache — do not modify.
+/// Details about the format of a pixel.
 /// </summary>
 public readonly unsafe struct PixelFormatDetails
 {
     private readonly Native.SDL_PixelFormatDetails _value;
-    private Native.SDL_PixelFormatDetails* Handle => _value.format == 0 ? throw new InvalidOperationException("Initialize pixel format details before mapping colors.") : Check(SDL_GetPixelFormatDetails(_value.format));
+
+    private Native.SDL_PixelFormatDetails EnsureInitialized() =>
+        _value.format == 0
+            ? throw new InvalidOperationException("Initialize pixel format details before mapping colors.")
+            : _value;
 
     internal PixelFormatDetails(Native.SDL_PixelFormatDetails* handle)
     {
@@ -76,33 +80,48 @@ public readonly unsafe struct PixelFormatDetails
     /// <summary>
     /// Maps an RGB color to a pixel value for this format.
     /// </summary>
-    public uint MapRgb(byte r, byte g, byte b) =>
-        SDL_MapRGB(Handle, null, r, g, b);
+    public uint MapRgb(byte r, byte g, byte b)
+    {
+        var details = EnsureInitialized();
+        return SDL_MapRGB(&details, null, r, g, b);
+    }
 
     /// <summary>
     /// Maps an RGB color to a pixel value for this format using a palette.
     /// </summary>
-    public uint MapRgb(Palette palette, byte r, byte g, byte b) =>
-        SDL_MapRGB(Handle, palette.Handle, r, g, b);
+    public uint MapRgb(Palette palette, byte r, byte g, byte b)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        var details = EnsureInitialized();
+        return SDL_MapRGB(&details, palette.Handle, r, g, b);
+    }
 
     /// <summary>
     /// Maps an RGBA color to a pixel value for this format.
     /// </summary>
-    public uint MapRgba(byte r, byte g, byte b, byte a) =>
-        SDL_MapRGBA(Handle, null, r, g, b, a);
+    public uint MapRgba(byte r, byte g, byte b, byte a)
+    {
+        var details = EnsureInitialized();
+        return SDL_MapRGBA(&details, null, r, g, b, a);
+    }
 
     /// <summary>
     /// Maps an RGBA color to a pixel value for this format using a palette.
     /// </summary>
-    public uint MapRgba(Palette palette, byte r, byte g, byte b, byte a) =>
-        SDL_MapRGBA(Handle, palette.Handle, r, g, b, a);
+    public uint MapRgba(Palette palette, byte r, byte g, byte b, byte a)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        var details = EnsureInitialized();
+        return SDL_MapRGBA(&details, palette.Handle, r, g, b, a);
+    }
 
     /// <summary>
     /// Gets RGB values from a pixel value in this format.
     /// </summary>
     public (byte R, byte G, byte B) GetRgb(uint pixel)
     {
-        SDL_GetRGB(pixel, Handle, null, out var r, out var g, out var b);
+        var details = EnsureInitialized();
+        SDL_GetRGB(pixel, &details, null, out var r, out var g, out var b);
         return (r, g, b);
     }
 
@@ -111,7 +130,9 @@ public readonly unsafe struct PixelFormatDetails
     /// </summary>
     public (byte R, byte G, byte B) GetRgb(uint pixel, Palette palette)
     {
-        SDL_GetRGB(pixel, Handle, palette.Handle, out var r, out var g, out var b);
+        ArgumentNullException.ThrowIfNull(palette);
+        var details = EnsureInitialized();
+        SDL_GetRGB(pixel, &details, palette.Handle, out var r, out var g, out var b);
         return (r, g, b);
     }
 
@@ -120,7 +141,8 @@ public readonly unsafe struct PixelFormatDetails
     /// </summary>
     public (byte R, byte G, byte B, byte A) GetRgba(uint pixel)
     {
-        SDL_GetRGBA(pixel, Handle, null, out var r, out var g, out var b, out var a);
+        var details = EnsureInitialized();
+        SDL_GetRGBA(pixel, &details, null, out var r, out var g, out var b, out var a);
         return (r, g, b, a);
     }
 
@@ -129,7 +151,9 @@ public readonly unsafe struct PixelFormatDetails
     /// </summary>
     public (byte R, byte G, byte B, byte A) GetRgba(uint pixel, Palette palette)
     {
-        SDL_GetRGBA(pixel, Handle, palette.Handle, out var r, out var g, out var b, out var a);
+        ArgumentNullException.ThrowIfNull(palette);
+        var details = EnsureInitialized();
+        SDL_GetRGBA(pixel, &details, palette.Handle, out var r, out var g, out var b, out var a);
         return (r, g, b, a);
     }
 }

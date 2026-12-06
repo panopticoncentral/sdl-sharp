@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SdlSharp.Graphics;
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Mouse;
@@ -11,7 +12,7 @@ namespace SdlSharp.Input;
 /// <summary>
 /// A managed wrapper around an SDL mouse cursor (SDL_Cursor).
 /// </summary>
-public sealed unsafe class Cursor : IDisposable
+public sealed unsafe class Cursor : IDisposable, IEquatable<Cursor>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -56,8 +57,11 @@ public sealed unsafe class Cursor : IDisposable
     /// <param name="hotX">The X position of the cursor hot spot.</param>
     /// <param name="hotY">The Y position of the cursor hot spot.</param>
     /// <returns>A new cursor. Dispose it when no longer needed.</returns>
-    public static Cursor CreateColor(Surface surface, int hotX, int hotY) =>
-        new(Check(SDL_CreateColorCursor(surface.Handle, hotX, hotY)));
+    public static Cursor CreateColor(Surface surface, int hotX, int hotY)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        return new(Check(SDL_CreateColorCursor(surface.Handle, hotX, hotY)));
+    }
 
     /// <summary>
     /// Gets or sets the active cursor. The getter returns a non-owning wrapper
@@ -81,6 +85,42 @@ public sealed unsafe class Cursor : IDisposable
     /// </summary>
     public static Cursor Default => new(Check(SDL_GetDefaultCursor()), ownsHandle: false);
 
+    /// <summary>Creates a monochrome cursor. Width must be a multiple of eight and each buffer must contain width × height / 8 bytes.</summary>
+    public static Cursor CreateBitmap(ReadOnlySpan<byte> data, ReadOnlySpan<byte> mask, int width, int height, int hotX, int hotY)
+    {
+        if (width <= 0 || width % 8 != 0) throw new ArgumentOutOfRangeException(nameof(width));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        var length = checked(width / 8 * height);
+        if (data.Length < length || mask.Length < length) throw new ArgumentException("Cursor bitmap or mask is too short.");
+        fixed (byte* d = data) fixed (byte* m = mask) return new(Check(SDL_CreateCursor(d, m, width, height, hotX, hotY)));
+    }
+
+    /// <summary>Creates an animated cursor, copying the supplied frame surfaces.</summary>
+    public static Cursor CreateAnimated(ReadOnlySpan<CursorFrame> frames, int hotX, int hotY)
+    {
+        if (frames.IsEmpty) throw new ArgumentException("At least one frame is required.", nameof(frames));
+        Span<Native.SDL_CursorFrameInfo> native = frames.Length <= 64
+            ? stackalloc Native.SDL_CursorFrameInfo[frames.Length]
+            : new Native.SDL_CursorFrameInfo[frames.Length];
+        for (var i = 0; i < frames.Length; i++)
+        {
+            ArgumentNullException.ThrowIfNull(frames[i].Surface, nameof(frames));
+            native[i] = new() { surface = frames[i].Surface.Handle, duration = frames[i].DurationMilliseconds };
+        }
+        fixed (Native.SDL_CursorFrameInfo* p = native) return new(Check(SDL_CreateAnimatedCursor(p, frames.Length, hotX, hotY)));
+    }
+
+    /// <inheritdoc/>
+    public bool Equals(Cursor? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Cursor other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two cursor wrappers by underlying native identity.</summary>
+    public static bool operator ==(Cursor? left, Cursor? right) => Equals(left, right);
+    /// <summary>Compares two cursor wrappers by underlying native identity.</summary>
+    public static bool operator !=(Cursor? left, Cursor? right) => !Equals(left, right);
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -92,21 +132,5 @@ public sealed unsafe class Cursor : IDisposable
             });
         }
         _handle = null;
-    }
-    /// <summary>Creates a monochrome cursor. Width must be a multiple of eight and each buffer must contain width × height / 8 bytes.</summary>
-    public static Cursor CreateBitmap(ReadOnlySpan<byte> data, ReadOnlySpan<byte> mask, int width, int height, int hotX, int hotY)
-    {
-        if (width <= 0 || width % 8 != 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-        var length = checked(width / 8 * height);
-        if (data.Length < length || mask.Length < length) throw new ArgumentException("Cursor bitmap or mask is too short.");
-        fixed (byte* d = data) fixed (byte* m = mask) return new(Check(SDL_CreateCursor(d, m, width, height, hotX, hotY)));
-    }
-    /// <summary>Creates an animated cursor, copying the supplied frame surfaces.</summary>
-    public static Cursor CreateAnimated(ReadOnlySpan<CursorFrame> frames, int hotX, int hotY)
-    {
-        if (frames.IsEmpty) throw new ArgumentException("At least one frame is required.", nameof(frames));
-        var native = new Native.SDL_CursorFrameInfo[frames.Length];
-        for (var i = 0; i < frames.Length; i++) native[i] = new() { surface = frames[i].Surface.Handle, duration = frames[i].DurationMilliseconds };
-        fixed (Native.SDL_CursorFrameInfo* p = native) return new(Check(SDL_CreateAnimatedCursor(p, frames.Length, hotX, hotY)));
     }
 }

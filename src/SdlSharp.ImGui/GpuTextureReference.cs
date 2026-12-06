@@ -12,7 +12,7 @@ internal sealed class GpuTextureReference
     internal GpuTextureReference(GpuTexture texture)
     {
         if (texture.OwnerCommand != null) throw new ArgumentException("A swapchain texture cannot be retained by ImGui drawing.", nameof(texture));
-        Id = (ulong)texture.NativeHandle; Lifetime = texture.Lifetime; Device = texture.Device.Lifetime;
+        Id = (ulong)texture.NativeHandle; Lifetime = texture.Lifetime; Device = texture.DeviceLifetime;
     }
     internal void Check() { Lifetime.Check(); Device.Check(); }
     internal IDisposable? RetainFor(SdlSharp.ImGui.Lifetime owner)

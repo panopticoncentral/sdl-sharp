@@ -1,4 +1,5 @@
 // src/SdlSharp/Input/Haptic.cs
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using static SdlSharp.Native.Common;
@@ -9,7 +10,7 @@ namespace SdlSharp.Input;
 /// <summary>
 /// Managed wrapper for an SDL haptic (force feedback) device.
 /// </summary>
-public sealed unsafe class Haptic : IDisposable
+public sealed unsafe class Haptic : IDisposable, IEquatable<Haptic>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -105,25 +106,31 @@ public sealed unsafe class Haptic : IDisposable
     public void PlayRumble(float strength, uint durationMs) =>
         Check(SDL_PlayHapticRumble(Handle, strength, durationMs));
 
+    /// <summary>Plays a simple rumble effect.</summary>
+    /// <param name="strength">Strength from 0.0 to 1.0.</param>
+    /// <param name="duration">How long to rumble.</param>
+    public void PlayRumble(float strength, TimeSpan duration) =>
+        Check(SDL_PlayHapticRumble(Handle, strength, (uint)Math.Clamp(duration.TotalMilliseconds, 0, uint.MaxValue)));
+
     /// <summary>Stops the simple rumble on this device.</summary>
     public void StopRumble() => Check(SDL_StopHapticRumble(Handle));
 
     internal bool IsDisposed => _handle == null || !Lifetime.IsAlive;
 
     /// <summary>Gets the instance ID of this haptic device.</summary>
-    public uint Id => SDL_GetHapticID(Handle).Value;
+    public uint Id => CheckId(SDL_GetHapticID(Handle).Value);
 
     /// <summary>
-    /// Gets an existing opened haptic device by instance ID. The returned wrapper does
-    /// not own the device; each access returns a new wrapper and wrappers are not equal
-    /// to each other. Dispose any <see cref="HapticEffect"/> created through this wrapper
-    /// BEFORE disposing the wrapper itself — once the wrapper is disposed, its effects
-    /// skip the native release and their device slots stay occupied until the device
-    /// is closed by its real owner.
+    /// Gets an existing opened haptic device by instance ID, or <c>null</c> if none is open.
+    /// The returned wrapper does not own the device; effects created through it track the
+    /// underlying native device's lifetime independently of the borrowed wrapper.
     /// </summary>
     /// <param name="id">The haptic instance ID.</param>
-    public static Haptic FromId(uint id) =>
-        new(Check(SDL_GetHapticFromID(new Native.SDL_HapticID(id))), ownsHandle: false);
+    public static Haptic? FromId(uint id)
+    {
+        var handle = SDL_GetHapticFromID(new Native.SDL_HapticID(id));
+        return handle == null ? null : new Haptic(handle, ownsHandle: false);
+    }
 
     /// <summary>Gets the effect kinds and controls this device supports.</summary>
     public HapticFeatures Features => (HapticFeatures)SDL_GetHapticFeatures(Handle);
@@ -291,6 +298,17 @@ public sealed unsafe class Haptic : IDisposable
             return SupportedCore(&native);
         }
     }
+
+    /// <inheritdoc/>
+    public bool Equals(Haptic? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Haptic other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two haptic wrappers by underlying native identity.</summary>
+    public static bool operator ==(Haptic? left, Haptic? right) => Equals(left, right);
+    /// <summary>Compares two haptic wrappers by underlying native identity.</summary>
+    public static bool operator !=(Haptic? left, Haptic? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()

@@ -138,7 +138,7 @@ public sealed unsafe class Camera : IDisposable
     public CameraPermissionState PermissionState => (CameraPermissionState)SDL_GetCameraPermissionState(Handle);
 
     /// <summary>Gets the instance ID of this camera.</summary>
-    public uint Id => SDL_GetCameraID(Handle).Value;
+    public uint Id => CheckId(SDL_GetCameraID(Handle).Value);
 
     /// <summary>Gets the properties associated with this camera.</summary>
     public PropertyGroup Properties =>

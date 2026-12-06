@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Pixels;
 
@@ -6,7 +7,7 @@ namespace SdlSharp.Graphics;
 /// <summary>
 /// A set of indexed colors.
 /// </summary>
-public sealed unsafe class Palette : IDisposable
+public sealed unsafe class Palette : IDisposable, IEquatable<Palette>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -71,6 +72,21 @@ public sealed unsafe class Palette : IDisposable
             Check(SDL_SetPaletteColors(Handle, (Native.SDL_Color*)ptr, firstColor, colors.Length));
         }
     }
+
+    /// <inheritdoc/>
+    public bool Equals(Palette? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Palette other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two palette wrappers by underlying native identity.</summary>
+    public static bool operator ==(Palette? left, Palette? right) => Equals(left, right);
+
+    /// <summary>Compares two palette wrappers by underlying native identity.</summary>
+    public static bool operator !=(Palette? left, Palette? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()

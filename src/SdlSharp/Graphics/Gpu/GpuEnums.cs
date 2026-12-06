@@ -337,6 +337,9 @@ public enum GpuTextureType
 [Flags]
 public enum GpuTextureUsage : uint
 {
+    /// <summary>No usage flags.</summary>
+    None = 0,
+
     /// <summary>Texture can be used as a sampler source.</summary>
     Sampler = (uint)SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER,
 
@@ -416,6 +419,9 @@ public enum GpuIndexElementSize
 [Flags]
 public enum GpuBufferUsage : uint
 {
+    /// <summary>No usage flags.</summary>
+    None = 0,
+
     /// <summary>Buffer can be used as a vertex buffer.</summary>
     Vertex = (uint)SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX,
 
@@ -827,6 +833,9 @@ public enum GpuSamplerAddressMode
 [Flags]
 public enum GpuColorComponentFlags : byte
 {
+    /// <summary>No channels.</summary>
+    None = 0,
+
     /// <summary>Red channel.</summary>
     R = (byte)SDL_GPUColorComponentFlags.SDL_GPU_COLORCOMPONENT_R,
 
@@ -838,4 +847,7 @@ public enum GpuColorComponentFlags : byte
 
     /// <summary>Alpha channel.</summary>
     A = (byte)SDL_GPUColorComponentFlags.SDL_GPU_COLORCOMPONENT_A,
+
+    /// <summary>All four RGBA channels.</summary>
+    All = R | G | B | A,
 }

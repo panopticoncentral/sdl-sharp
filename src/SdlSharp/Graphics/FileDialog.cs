@@ -12,39 +12,52 @@ namespace SdlSharp.Graphics;
 /// </summary>
 public static unsafe class FileDialog
 {
-    private sealed record Pending(Action<DialogResult> Callback, IDisposable? ParentLease, IDisposable Operation, FilterBuffer Filters);
+    private sealed record Pending(Action<DialogResult> Callback, NativeLifetime? ParentLifetime, IDisposable Operation, FilterBuffer Filters);
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    private static CallbackHandle Allocate(Window? parent, Action<DialogResult> callback, DialogFileFilter[]? filters = null)
+    private static CallbackHandle Allocate(Window? parent, Action<DialogResult> callback, ReadOnlySpan<DialogFileFilter> filters = default)
     {
         ArgumentNullException.ThrowIfNull(callback);
         if (parent != null) _ = parent.Handle;
         var buffer = new FilterBuffer(filters);
-        IDisposable? lease = null;
+        NativeLifetime? parentLifetime = null;
         IDisposable? operation = null;
         try
         {
-            lease = parent?.Lifetime.Retain();
+            if (parent != null)
+            {
+                parent.Lifetime.AddLease();
+                parentLifetime = parent.Lifetime;
+            }
             operation = Application.BeginOperation();
-            return CallbackHandle.Alloc(new Pending(callback, lease, operation, buffer));
+            return CallbackHandle.Alloc(new Pending(callback, parentLifetime, operation, buffer));
         }
-        catch { buffer.Dispose(); lease?.Dispose(); operation?.Dispose(); throw; }
+        catch
+        {
+            buffer.Dispose();
+            parentLifetime?.RemoveLease();
+            operation?.Dispose();
+            throw;
+        }
     }
+
     private static void Release(CallbackHandle handle)
     {
         if (handle.Target is Pending pending)
         {
             handle.Free();
             pending.Filters.Dispose();
-            pending.ParentLease?.Dispose();
+            pending.ParentLifetime?.RemoveLease();
             pending.Operation.Dispose();
         }
     }
+
     // --- Async API ---
 
     /// <summary>Shows an "Open File" dialog asynchronously.</summary>
     public static Task<DialogResult> OpenFileAsync(
         Window? parent = null,
-        DialogFileFilter[]? filters = null,
+        ReadOnlySpan<DialogFileFilter> filters = default,
         string? defaultLocation = null,
         bool allowMany = false)
     {
@@ -56,7 +69,7 @@ public static unsafe class FileDialog
     /// <summary>Shows a "Save File" dialog asynchronously.</summary>
     public static Task<DialogResult> SaveFileAsync(
         Window? parent = null,
-        DialogFileFilter[]? filters = null,
+        ReadOnlySpan<DialogFileFilter> filters = default,
         string? defaultLocation = null)
     {
         var tcs = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -80,7 +93,7 @@ public static unsafe class FileDialog
     /// <summary>Shows an "Open File" dialog with a callback.</summary>
     public static void OpenFile(
         Window? parent,
-        DialogFileFilter[]? filters,
+        ReadOnlySpan<DialogFileFilter> filters,
         string? defaultLocation,
         bool allowMany,
         Action<DialogResult> callback)
@@ -90,16 +103,15 @@ public static unsafe class FileDialog
         var buffer = ((Pending)handle.Target!).Filters;
         try
         {
-            {
-                SDL_ShowOpenFileDialog(
-                    &DialogCallback,
-                    (void*)(nint)handle,
-                    parent != null ? parent.Handle : null,
-                    buffer.Pointer,
-                    buffer.Count,
-                    ToUtf8(defaultLocation),
-                    allowMany);
-            }
+            using var locUtf8 = Utf8Scratch.Optional(defaultLocation, stackalloc byte[256], nameof(defaultLocation));
+            SDL_ShowOpenFileDialog(
+                &DialogCallback,
+                (void*)(nint)handle,
+                parent != null ? parent.Handle : null,
+                buffer.Pointer,
+                buffer.Count,
+                locUtf8.Span,
+                allowMany);
         }
         catch { Release(handle); throw; }
     }
@@ -107,7 +119,7 @@ public static unsafe class FileDialog
     /// <summary>Shows a "Save File" dialog with a callback.</summary>
     public static void SaveFile(
         Window? parent,
-        DialogFileFilter[]? filters,
+        ReadOnlySpan<DialogFileFilter> filters,
         string? defaultLocation,
         Action<DialogResult> callback)
     {
@@ -116,15 +128,14 @@ public static unsafe class FileDialog
         var buffer = ((Pending)handle.Target!).Filters;
         try
         {
-            {
-                SDL_ShowSaveFileDialog(
-                    &DialogCallback,
-                    (void*)(nint)handle,
-                    parent != null ? parent.Handle : null,
-                    buffer.Pointer,
-                    buffer.Count,
-                    ToUtf8(defaultLocation));
-            }
+            using var locUtf8 = Utf8Scratch.Optional(defaultLocation, stackalloc byte[256], nameof(defaultLocation));
+            SDL_ShowSaveFileDialog(
+                &DialogCallback,
+                (void*)(nint)handle,
+                parent != null ? parent.Handle : null,
+                buffer.Pointer,
+                buffer.Count,
+                locUtf8.Span);
         }
         catch { Release(handle); throw; }
     }
@@ -137,12 +148,16 @@ public static unsafe class FileDialog
         Action<DialogResult> callback)
     {
         var handle = Allocate(parent, callback);
-        try { SDL_ShowOpenFolderDialog(
-            &DialogCallback,
-            (void*)(nint)handle,
-            parent != null ? parent.Handle : null,
-            ToUtf8(defaultLocation),
-            allowMany); }
+        try
+        {
+            using var locUtf8 = Utf8Scratch.Optional(defaultLocation, stackalloc byte[256], nameof(defaultLocation));
+            SDL_ShowOpenFolderDialog(
+                &DialogCallback,
+                (void*)(nint)handle,
+                parent != null ? parent.Handle : null,
+                locUtf8.Span,
+                allowMany);
+        }
         catch { Release(handle); throw; }
     }
 
@@ -152,12 +167,18 @@ public static unsafe class FileDialog
         var handle = CallbackHandle.FromIntPtr((nint)userdata);
         if (handle.Target is not Pending pending) return;
         var callback = pending.Callback;
+
+        // Marshal SDL's result and release all managed leases/pins BEFORE invoking
+        // the callback or completing the Task, so async continuations cannot race
+        // with lease release when disposing Window or Application.
+        DialogResult result;
         try
         {
-            using var scope = CallbackErrors.Enter();
-            if (filelist == null) { callback(new DialogResult(null, filter) { Error = new SdlException() }); return; }
-            string[]? files = null;
-            if (filelist != null)
+            if (filelist == null)
+            {
+                result = new DialogResult(null, filter) { Error = new SdlException() };
+            }
+            else
             {
                 var list = new List<string>();
                 for (var i = 0; filelist[i] != null; i++)
@@ -165,12 +186,24 @@ public static unsafe class FileDialog
                     var s = Marshal.PtrToStringUTF8((nint)filelist[i]);
                     if (s != null) list.Add(s);
                 }
-                files = list.Count > 0 ? list.ToArray() : null;
+                result = new DialogResult(list.Count > 0 ? list.ToArray() : null, filter);
             }
-            callback(new DialogResult(files, filter));
+        }
+        catch (Exception error)
+        {
+            Release(handle);
+            CallbackErrors.Capture(error);
+            return;
+        }
+
+        Release(handle);
+
+        try
+        {
+            using var scope = CallbackErrors.Enter();
+            callback(result);
         }
         catch (Exception error) { CallbackErrors.Capture(error); }
-        finally { Release(handle); }
     }
 
     // SDL retains both the array and its UTF-8 strings until completion.
@@ -183,9 +216,9 @@ public static unsafe class FileDialog
         {
             get { ObjectDisposedException.ThrowIf(_pins == null, this); return (SDL_DialogFileFilter*)_pointer; }
         }
-        internal FilterBuffer(DialogFileFilter[]? filters)
+        internal FilterBuffer(ReadOnlySpan<DialogFileFilter> filters)
         {
-            Count = filters?.Length ?? 0;
+            Count = filters.Length;
             _pins = new GCHandle[checked(Count * 2 + 1)];
             if (Count == 0) return;
             try
@@ -193,10 +226,10 @@ public static unsafe class FileDialog
                 var native = new SDL_DialogFileFilter[Count];
                 for (var i = 0; i < Count; i++)
                 {
-                    ArgumentNullException.ThrowIfNull(filters![i].Name);
+                    ArgumentNullException.ThrowIfNull(filters[i].Name);
                     ArgumentNullException.ThrowIfNull(filters[i].Pattern);
-                    _pins[i * 2] = GCHandle.Alloc(ToUtf8(filters[i].Name)!, GCHandleType.Pinned);
-                    _pins[i * 2 + 1] = GCHandle.Alloc(ToUtf8(filters[i].Pattern)!, GCHandleType.Pinned);
+                    _pins[i * 2] = GCHandle.Alloc(RequireUtf8(filters[i].Name, nameof(filters)), GCHandleType.Pinned);
+                    _pins[i * 2 + 1] = GCHandle.Alloc(RequireUtf8(filters[i].Pattern, nameof(filters)), GCHandleType.Pinned);
                     native[i].name = (byte*)_pins[i * 2].AddrOfPinnedObject();
                     native[i].pattern = (byte*)_pins[i * 2 + 1].AddrOfPinnedObject();
                 }
@@ -212,26 +245,47 @@ public static unsafe class FileDialog
             foreach (var pin in pins) if (pin.IsAllocated) pin.Free();
         }
     }
-    /// <summary>Shows a dialog configured through SDL properties, with managed filters retained until completion.</summary>
+
+    /// <summary>Shows a dialog configured through SDL properties, with managed filters and optional parent window retained until completion.</summary>
     /// <remarks>Pass filters through <paramref name="filters"/>; raw filter pointers in the properties are rejected.</remarks>
-    public static Task<DialogResult> ShowAsync(FileDialogType type, PropertyGroup properties, DialogFileFilter[]? filters = null)
+    public static Task<DialogResult> ShowAsync(FileDialogType type, PropertyGroup properties, ReadOnlySpan<DialogFileFilter> filters = default, Window? parent = null)
     {
+        ArgumentNullException.ThrowIfNull(properties);
         if (properties.GetPointer("SDL.filedialog.filters") != 0)
             throw new ArgumentException("Use the managed filters argument instead of a raw filter pointer.", nameof(properties));
         using var configuration = new PropertyGroup();
         properties.CopyTo(configuration);
         var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var parentPointer = properties.GetPointer("SDL.filedialog.window");
-        using var parent = parentPointer == 0 ? null : new Window((SDL_Window*)parentPointer, false);
-        var handle = Allocate(parent, result => { if (result.Error is { } error) completion.TrySetException(error); else completion.TrySetResult(result); }, filters);
-        try
+
+        Window? borrowedParent = null;
+        Window? effectiveParent = parent;
+        if (effectiveParent != null)
         {
-            var buffer = ((Pending)handle.Target!).Filters;
-            configuration.SetPointer("SDL.filedialog.filters", (nint)buffer.Pointer);
-            configuration.SetNumber("SDL.filedialog.nfilters", buffer.Count);
-            SDL_ShowFileDialogWithProperties((SDL_FileDialogType)type, &DialogCallback, (void*)(nint)handle, configuration.Id);
+            configuration.SetPointer("SDL.filedialog.window", (nint)effectiveParent.Handle);
         }
-        catch { Release(handle); throw; }
+        else
+        {
+            var parentPointer = properties.GetPointer("SDL.filedialog.window");
+            if (parentPointer != 0)
+            {
+                borrowedParent = new Window((SDL_Window*)parentPointer, false);
+                effectiveParent = borrowedParent;
+            }
+        }
+
+        using (borrowedParent)
+        {
+            var handle = Allocate(effectiveParent, result => { if (result.Error is { } error) completion.TrySetException(error); else completion.TrySetResult(result); }, filters);
+            try
+            {
+                var buffer = ((Pending)handle.Target!).Filters;
+                configuration.SetPointer("SDL.filedialog.filters", (nint)buffer.Pointer);
+                configuration.SetNumber("SDL.filedialog.nfilters", buffer.Count);
+                SDL_ShowFileDialogWithProperties((SDL_FileDialogType)type, &DialogCallback, (void*)(nint)handle, configuration.Id);
+            }
+            catch { Release(handle); throw; }
+        }
+
         return completion.Task;
     }
 }

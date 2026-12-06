@@ -10,6 +10,7 @@ namespace SdlSharp;
 /// </summary>
 public static unsafe class SdlAssert
 {
+    private static readonly Lock CallbackSync = new();
     private static CallbackHandle _callbackHandle;
 
     /// <summary>
@@ -23,10 +24,15 @@ public static unsafe class SdlAssert
     public static void SetAssertionHandler(Func<AssertionData, AssertState>? handler)
     {
         CallbackErrors.EnsureOutsideCallback();
-        var previous = _callbackHandle;
-        _callbackHandle = handler == null ? default : CallbackHandle.Alloc(handler);
-        if (handler == null) SDL_SetAssertionHandler(null, null);
-        else SDL_SetAssertionHandler(&NativeAssertionHandler, (void*)(nint)_callbackHandle);
+        CallbackHandle previous;
+        lock (CallbackSync)
+        {
+            previous = _callbackHandle;
+            var next = handler == null ? default : CallbackHandle.Alloc(handler);
+            if (handler == null) SDL_SetAssertionHandler(null, null);
+            else SDL_SetAssertionHandler(&NativeAssertionHandler, (void*)(nint)next);
+            _callbackHandle = next;
+        }
         previous.Free();
     }
 

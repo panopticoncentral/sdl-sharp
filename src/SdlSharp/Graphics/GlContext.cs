@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SdlSharp.Native;
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Video;
@@ -7,7 +8,7 @@ namespace SdlSharp.Graphics;
 /// <summary>
 /// A managed wrapper around an SDL OpenGL context (SDL_GLContext).
 /// </summary>
-public sealed unsafe class GlContext : IDisposable
+public sealed unsafe class GlContext : IDisposable, IEquatable<GlContext>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -32,7 +33,7 @@ public sealed unsafe class GlContext : IDisposable
     internal GlContext(SDL_GLContextState* handle, bool ownsHandle = true, NativeLifetime? parent = null)
     {
         _handle = handle;
-        Lifetime = NativeLifetime.Get(typeof(GlContext), (nint)handle, ownsHandle, threadAffine: true, parent: parent);
+        Lifetime = NativeLifetime.Get(typeof(GlContext), (nint)handle, ownsHandle, threadAffine: false, parent: parent);
         _ownsHandle = ownsHandle;
         _viewParent = ownsHandle ? null : parent;
     }
@@ -45,13 +46,21 @@ public sealed unsafe class GlContext : IDisposable
     /// <param name="window">The window to make this context current on.</param>
     /// <seealso cref="Window.CreateGlContext"/>
     /// <seealso cref="Window.GlSwap"/>
-    public void MakeCurrent(Window window) => Check(SDL_GL_MakeCurrent(window.Handle, Handle));
+    public void MakeCurrent(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        Check(SDL_GL_MakeCurrent(window.Handle, Handle));
+    }
 
     /// <summary>
-    /// Gets the currently active OpenGL context, as a non-owning wrapper, or
-    /// <c>null</c> if no context is current. Each access returns a new non-owning
-    /// wrapper around the same underlying SDL context; the wrappers are not equal
-    /// to each other.
+    /// Detaches any current OpenGL context from the calling thread (for example, before making it current on another thread).
+    /// </summary>
+    /// <param name="window">An optional window, or null to unbind without a window.</param>
+    public static void ClearCurrent(Window? window = null) =>
+        Check(SDL_GL_MakeCurrent(window is not null ? window.Handle : null, null));
+
+    /// <summary>
+    /// Gets the currently active OpenGL context, as a non-owning wrapper, or <c>null</c> if no context is current.
     /// </summary>
     public static GlContext? Current
     {
@@ -63,10 +72,7 @@ public sealed unsafe class GlContext : IDisposable
     }
 
     /// <summary>
-    /// Gets the window whose OpenGL context is current, as a non-owning wrapper, or
-    /// <c>null</c> if no context is current. Each access returns a new non-owning
-    /// wrapper around the same underlying SDL window; the wrappers are not equal
-    /// to each other.
+    /// Gets the window whose OpenGL context is current, as a non-owning wrapper, or <c>null</c> if no context is current.
     /// </summary>
     public static Window? CurrentWindow
     {
@@ -78,21 +84,34 @@ public sealed unsafe class GlContext : IDisposable
     }
 
     private int _dependentCount;
-    private readonly Stack<IDisposable> _dependentLeases = new();
     internal void ValidateDependentOwner() { _ = Handle; if (!_ownsHandle) throw new ArgumentException("Pass the original owning SDL wrapper; borrowed aliases cannot retain native lifetime."); }
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    internal void RetainDependent() { ValidateDependentOwner(); _dependentLeases.Push(Lifetime.Retain()); _dependentCount++; }
-    internal void ReleaseDependent() { _dependentLeases.Pop().Dispose(); _dependentCount--; }
+    internal void RetainDependent() { ValidateDependentOwner(); Lifetime.AddLease(); Interlocked.Increment(ref _dependentCount); }
+    internal void ReleaseDependent() { Interlocked.Decrement(ref _dependentCount); Lifetime.RemoveLease(); }
+
+    /// <inheritdoc/>
+    public bool Equals(GlContext? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is GlContext other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two OpenGL context wrappers by underlying native identity.</summary>
+    public static bool operator ==(GlContext? left, GlContext? right) => Equals(left, right);
+
+    /// <summary>Compares two OpenGL context wrappers by underlying native identity.</summary>
+    public static bool operator !=(GlContext? left, GlContext? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_dependentCount != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
+        if (Volatile.Read(ref _dependentCount) != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
         if (_ownsHandle && _handle != null)
         {
             Lifetime.Release(() =>
             {
-            _ = SDL_GL_DestroyContext(_handle);
+                _ = SDL_GL_DestroyContext(_handle);
             });
         }
         _handle = null;

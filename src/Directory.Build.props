@@ -2,6 +2,11 @@
   <!-- Ship the core and ImGui packages together; the latter references the former. -->
   <PropertyGroup>
     <Version>1.0.0-preview.1</Version>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/panopticoncentral/sdl-sharp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

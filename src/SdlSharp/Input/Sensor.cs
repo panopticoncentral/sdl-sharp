@@ -1,4 +1,5 @@
 // src/SdlSharp/Input/Sensor.cs
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using static SdlSharp.Native.Common;
@@ -9,7 +10,7 @@ namespace SdlSharp.Input;
 /// <summary>
 /// Managed wrapper for an SDL sensor device.
 /// </summary>
-public sealed unsafe class Sensor : IDisposable
+public sealed unsafe class Sensor : IDisposable, IEquatable<Sensor>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -44,12 +45,15 @@ public sealed unsafe class Sensor : IDisposable
         new(Check(SDL_OpenSensor(id)));
 
     /// <summary>
-    /// Gets an opened sensor by instance ID. The returned wrapper does not own the
-    /// sensor; each access returns a new wrapper and wrappers are not equal to each other.
+    /// Gets an opened sensor by instance ID, or <c>null</c> if none is open.
+    /// The returned wrapper does not own the sensor.
     /// </summary>
     /// <param name="id">The sensor instance ID.</param>
-    public static Sensor FromId(uint id) =>
-        new(Check(SDL_GetSensorFromID(id)), ownsHandle: false);
+    public static Sensor? FromId(uint id)
+    {
+        var handle = SDL_GetSensorFromID(id);
+        return handle == null ? null : new Sensor(handle, ownsHandle: false);
+    }
 
     /// <summary>Gets the instance IDs of all connected sensors.</summary>
     /// <exception cref="SdlException">The sensor list could not be retrieved.</exception>
@@ -89,14 +93,16 @@ public sealed unsafe class Sensor : IDisposable
     public int NonPortableType => SDL_GetSensorNonPortableType(Handle);
 
     /// <summary>Gets the instance ID of this sensor.</summary>
-    public uint Id => SDL_GetSensorID(Handle);
+    public uint Id => CheckId(SDL_GetSensorID(Handle));
 
     /// <summary>Gets the current sensor data.</summary>
     /// <param name="data">A span to receive the sensor data values.</param>
     public void GetData(Span<float> data)
     {
+        var handle = Handle;
+        if (data.IsEmpty) return;
         fixed (float* ptr = data)
-            Check(SDL_GetSensorData(Handle, ptr, data.Length));
+            Check(SDL_GetSensorData(handle, ptr, data.Length));
     }
 
     /// <summary>Gets the properties associated with this sensor.</summary>
@@ -105,6 +111,17 @@ public sealed unsafe class Sensor : IDisposable
 
     /// <summary>Updates the state of all open sensors.</summary>
     public static void Update() => SDL_UpdateSensors();
+
+    /// <inheritdoc/>
+    public bool Equals(Sensor? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Sensor other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two sensor wrappers by underlying native identity.</summary>
+    public static bool operator ==(Sensor? left, Sensor? right) => Equals(left, right);
+    /// <summary>Compares two sensor wrappers by underlying native identity.</summary>
+    public static bool operator !=(Sensor? left, Sensor? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()

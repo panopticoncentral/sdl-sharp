@@ -28,10 +28,10 @@ public readonly record struct GamepadTouchpadEventArgs(
 
 /// <summary>Event data for gamepad sensor updates.</summary>
 /// <param name="Which">The joystick instance ID.</param>
-/// <param name="Sensor">The sensor type as reported by SDL.</param>
+/// <param name="Sensor">The sensor type.</param>
 /// <param name="Data1">First sensor value.</param>
 /// <param name="Data2">Second sensor value.</param>
 /// <param name="Data3">Third sensor value.</param>
 /// <param name="SensorTimestamp">The sensor reading timestamp, in nanoseconds.</param>
 public readonly record struct GamepadSensorEventArgs(
-    uint Which, int Sensor, float Data1, float Data2, float Data3, ulong SensorTimestamp);
+    uint Which, SensorType Sensor, float Data1, float Data2, float Data3, ulong SensorTimestamp);

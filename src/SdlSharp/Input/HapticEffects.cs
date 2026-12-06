@@ -364,7 +364,8 @@ public readonly record struct HapticCustomEffect(
 {
     internal unsafe Native.SDL_HapticEffect ToNative(ushort* pinnedData)
     {
-        if (Channels == 0 || Data == null || Data.Length == 0 || Data.Length % Channels != 0)
+        ArgumentNullException.ThrowIfNull(Data);
+        if (Channels == 0 || Data.Length == 0 || Data.Length % Channels != 0)
         {
             throw new ArgumentException("Data length must be a positive multiple of the channel count.");
         }

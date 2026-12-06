@@ -59,7 +59,10 @@ internal sealed unsafe class StorageBridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static byte Close(void* data)
     {
-        try { using var scope = CallbackErrors.Enter(); var state = State(data); if (state._ownsBackend) state._backend.CloseFromContainer(); return 1; }
+        // Closing a custom backend may legitimately dispose nested SDL resources
+        // (such as an inner StorageContainer); StorageContainer._active still blocks
+        // reentrancy into the closing container itself.
+        try { using var scope = CallbackErrors.SuspendForClose(); var state = State(data); if (state._ownsBackend) state._backend.CloseFromContainer(); return 1; }
         catch (Exception error) { return Fail(data, error); }
     }
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

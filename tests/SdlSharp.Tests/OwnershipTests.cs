@@ -105,8 +105,8 @@ internal static unsafe class OwnershipTests
                     mapping.Dispose(); mapping.Dispose();
                     Throws<ObjectDisposedException>(() => _ = mapping.Surface.Width, "Unlocked texture surface invalidates");
                 }
-                Throws<ArgumentException>(() => renderer.GeometryRaw(null, [0f], 8, [new FColor()], 16, [], 8, 2, []), "Geometry stride bounds checked");
-                Throws<ArgumentOutOfRangeException>(() => renderer.GeometryRaw(null, [0f, 0f], 8, [new FColor()], 16, [], 8, 1, [1]), "Geometry indices checked");
+                Throws<ArgumentException>(() => renderer.RenderGeometryRaw(null, [0f], 8, [new FColor()], 16, [], 8, 2, []), "Geometry stride bounds checked");
+                Throws<ArgumentOutOfRangeException>(() => renderer.RenderGeometryRaw(null, [0f, 0f], 8, [new FColor()], 16, [], 8, 1, [1]), "Geometry indices checked");
                 using (var yuv = renderer.CreateTexture(PixelFormat.Iyuv, TextureAccess.Streaming, 4, 4))
                 {
                     Throws<ArgumentException>(() => yuv.Update(null, new byte[23], 4), "Contiguous planar update checks all planes");
@@ -153,10 +153,18 @@ internal static unsafe class OwnershipTests
                 check(managedPixels[8] == 99, "Managed surface pixels stay pinned across compacting collections");
             }
             using (var callbackOwner = new Palette(2))
-            using (SdlHints.Observe("SDL_SHARP_REENTRANCY", (_, _) => callbackOwner.Dispose()))
             {
-                Throws<InvalidOperationException>(Application.ThrowPendingCallbackException, "Callback reentrancy cannot destroy an in-use native resource");
-                check(callbackOwner.Count == 2, "Rejected callback disposal leaves resource usable");
+                Throws<InvalidOperationException>(
+                    () => { using var _ = SdlHints.Observe("SDL_SHARP_REENTRANCY", (_, _) => callbackOwner.Dispose()); },
+                    "Initial hint callback failure surfaces synchronously and cannot destroy a native resource");
+                check(callbackOwner.Count == 2, "Rejected initial callback disposal leaves resource usable");
+                var initial = true;
+                using (SdlHints.Observe("SDL_SHARP_REENTRANCY", (_, _) => { if (initial) { initial = false; return; } callbackOwner.Dispose(); }))
+                {
+                    SdlHints.Set("SDL_SHARP_REENTRANCY", "trigger");
+                    Throws<InvalidOperationException>(Application.ThrowPendingCallbackException, "Callback reentrancy cannot destroy an in-use native resource");
+                    check(callbackOwner.Count == 2, "Rejected callback disposal leaves resource usable");
+                }
             }
             var registrationCount = CallbackHandle.Count;
             using (var hitTestWindow = Window.Create("hit-test", 8, 8, WindowFlags.Hidden))
@@ -190,8 +198,15 @@ internal static unsafe class OwnershipTests
                 SdlHints.Set("SDL_SHARP_OBSERVE", "2");
                 check(changes == 2, "Disposed hint subscription stops callbacks");
             }
-            using (SdlHints.Observe("SDL_SHARP_THROW", (_, _) => throw new FormatException("callback")))
-                Throws<FormatException>(Application.ThrowPendingCallbackException, "Callback exception returned through managed channel");
+            Throws<FormatException>(
+                () => { using var _ = SdlHints.Observe("SDL_SHARP_THROW", (_, _) => throw new FormatException("callback")); },
+                "Initial hint callback exception rethrows synchronously");
+            var firstThrow = true;
+            using (SdlHints.Observe("SDL_SHARP_THROW", (_, _) => { if (firstThrow) { firstThrow = false; return; } throw new FormatException("callback"); }))
+            {
+                SdlHints.Set("SDL_SHARP_THROW", "boom");
+                Throws<FormatException>(Application.ThrowPendingCallbackException, "Deferred callback exception returned through managed channel");
+            }
             var token = CallbackHandle.Alloc(new object());
             var pointer = (nint)token;
             token.Free();

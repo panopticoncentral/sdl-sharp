@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using static SdlSharp.Native.Clipboard;
@@ -22,7 +23,12 @@ public static unsafe class Clipboard
             try { return Marshal.PtrToStringUTF8((nint)text); }
             finally { SDL_free(text); }
         }
-        set { CallbackErrors.EnsureOutsideCallback(); Check(SDL_SetClipboardText(ToUtf8(value ?? string.Empty))); }
+        set
+        {
+            CallbackErrors.EnsureOutsideCallback();
+            using var utf8 = Utf8Scratch.Require(value ?? string.Empty, stackalloc byte[256], nameof(value));
+            Check(SDL_SetClipboardText(utf8.Span));
+        }
     }
 
     /// <summary>
@@ -47,10 +53,9 @@ public static unsafe class Clipboard
     }
 
     /// <summary>Offers data for the listed MIME types until replaced or cleared. Returned buffers are copied and retained until SDL releases the offer.</summary>
-    public static void SetData(ClipboardDataProvider provider, params string[] mimeTypes)
+    public static void SetData(ClipboardDataProvider provider, params ReadOnlySpan<string> mimeTypes)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(mimeTypes);
         if (mimeTypes.Length == 0) throw new ArgumentException("Supply at least one MIME type.", nameof(mimeTypes));
         CallbackErrors.EnsureOutsideCallback();
         var state = new ClipboardDataState { Provider = provider };
@@ -62,12 +67,12 @@ public static unsafe class Clipboard
             for (var i = 0; i < mimeTypes.Length; i++)
             {
                 ArgumentException.ThrowIfNullOrEmpty(mimeTypes[i]);
-                pins[i] = GCHandle.Alloc(ToUtf8(mimeTypes[i])!, GCHandleType.Pinned);
+                pins[i] = GCHandle.Alloc(RequireUtf8(mimeTypes[i], nameof(mimeTypes)), GCHandleType.Pinned);
                 addresses[i] = pins[i].AddrOfPinnedObject();
             }
             fixed (nint* pointers = addresses)
             {
-                if (!SDL_SetClipboardData(_dataCallback, _cleanupCallback, (void*)(nint)handle, (byte**)pointers, (nuint)addresses.Length))
+                if (!SDL_SetClipboardData(&DataCallbackImpl, &CleanupCallbackImpl, (void*)(nint)handle, (byte**)pointers, (nuint)addresses.Length))
                 {
                     var error = new SdlException();
                     // A backend can fail after SDL has installed the new offer.
@@ -80,9 +85,7 @@ public static unsafe class Clipboard
         finally { foreach (var pin in pins) if (pin.IsAllocated) pin.Free(); }
     }
 
-    private static readonly SDL_ClipboardDataCallback _dataCallback = DataCallbackImpl;
-    private static readonly SDL_ClipboardCleanupCallback _cleanupCallback = CleanupCallbackImpl;
-
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void* DataCallbackImpl(void* userdata, byte* mimeType, nuint* size)
     {
         *size = 0;
@@ -105,6 +108,7 @@ public static unsafe class Clipboard
         catch (Exception error) { CallbackErrors.Capture(error); return null; }
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void CleanupCallbackImpl(void* userdata)
     {
         var handle = CallbackHandle.FromIntPtr((nint)userdata);
@@ -140,7 +144,8 @@ public static unsafe class Clipboard
     /// <returns>The clipboard data, or an empty array if not available.</returns>
     public static byte[] GetData(string mimeType)
     {
-        var ptr = SDL_GetClipboardData(ToUtf8(mimeType), out var size);
+        using var utf8 = Utf8Scratch.Require(mimeType, stackalloc byte[128], nameof(mimeType));
+        var ptr = SDL_GetClipboardData(utf8.Span, out var size);
         if (ptr == null) return [];
         try
         {
@@ -158,7 +163,11 @@ public static unsafe class Clipboard
     /// Gets whether the clipboard contains data for the given MIME type.
     /// </summary>
     /// <param name="mimeType">The MIME type to check.</param>
-    public static bool HasData(string mimeType) => SDL_HasClipboardData(ToUtf8(mimeType));
+    public static bool HasData(string mimeType)
+    {
+        using var utf8 = Utf8Scratch.Require(mimeType, stackalloc byte[128], nameof(mimeType));
+        return SDL_HasClipboardData(utf8.Span);
+    }
 
     /// <summary>
     /// Gets the list of MIME types available in the clipboard.
@@ -179,7 +188,8 @@ public static unsafe class Clipboard
             SDL_free(ptrs);
         }
     }
-    /// <summary>Gets or sets the platform's primary selection text.</summary>
+
+    /// <summary>Gets or sets the platform's primary selection text. Setting to null clears the selection.</summary>
     public static string? PrimarySelectionText
     {
         get
@@ -188,8 +198,14 @@ public static unsafe class Clipboard
             try { return Marshal.PtrToStringUTF8((nint)text); }
             finally { SDL_free(text); }
         }
-        set => Check(SDL_SetPrimarySelectionText(ToUtf8(value)));
+        set
+        {
+            CallbackErrors.EnsureOutsideCallback();
+            using var utf8 = Utf8Scratch.Require(value ?? string.Empty, stackalloc byte[256], nameof(value));
+            Check(SDL_SetPrimarySelectionText(utf8.Span));
+        }
     }
+
     /// <summary>Whether the primary selection contains text.</summary>
     public static bool HasPrimarySelectionText => SDL_HasPrimarySelectionText();
 }

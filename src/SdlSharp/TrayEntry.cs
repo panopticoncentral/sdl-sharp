@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using static SdlSharp.Native.Common;
@@ -7,12 +8,28 @@ namespace SdlSharp;
 
 /// <summary>
 /// An entry in a tray menu. This is a view over tray-owned state: it is valid only
-/// while the owning tray lives and the entry has not been removed. Wrappers are not
-/// equal to each other.
+/// while the owning tray lives and the entry has not been removed.
 /// </summary>
-public sealed unsafe class TrayEntry
+public sealed unsafe class TrayEntry : IEquatable<TrayEntry>
 {
     internal sealed record CallbackHolder(Tray Tray, Action<TrayEntry> Callback);
+
+    private sealed class CallbackSlot
+    {
+        internal readonly Lock Sync = new();
+        internal CallbackHandle Handle;
+
+        internal void Free()
+        {
+            CallbackHandle handle;
+            lock (Sync)
+            {
+                handle = Handle;
+                Handle = default;
+            }
+            handle.Free();
+        }
+    }
 
     private readonly Native.SDL_TrayEntry* _entry;
     private readonly Tray _tray;
@@ -38,7 +55,11 @@ public sealed unsafe class TrayEntry
     public string? Label
     {
         get => Marshal.PtrToStringUTF8((nint)SDL_GetTrayEntryLabel(Entry));
-        set => SDL_SetTrayEntryLabel(Entry, ToUtf8(value));
+        set
+        {
+            using var labelUtf8 = Utf8Scratch.Optional(value, stackalloc byte[256], nameof(value));
+            SDL_SetTrayEntryLabel(Entry, labelUtf8.Span);
+        }
     }
 
     /// <summary>Gets or sets whether a checkbox entry is checked.</summary>
@@ -82,35 +103,33 @@ public sealed unsafe class TrayEntry
     public void SetCallback(Action<TrayEntry>? callback)
     {
         CallbackErrors.EnsureOutsideCallback();
-        var key = (nint)Entry;
+        var entry = Entry;
+        var createdSlot = false;
+        var slot = Lifetime.GetOrCreateAttachment(() => { createdSlot = true; return new CallbackSlot(); });
+        if (createdSlot) Lifetime.AddCleanup(slot.Free);
 
-        lock (_tray.CallbackHandles)
+        CallbackHandle previous;
+        lock (slot.Sync)
         {
-            _tray.CallbackHandles.Remove(key, out var previous);
-
+            previous = slot.Handle;
             if (callback == null)
             {
-                SDL_SetTrayEntryCallback(Entry, null, null);
+                SDL_SetTrayEntryCallback(entry, null, null);
+                slot.Handle = default;
             }
             else
             {
-                var handle = CallbackHandle.Alloc(new CallbackHolder(_tray, callback));
-                SDL_SetTrayEntryCallback(Entry, &Tray.EntryCallback, (void*)CallbackHandle.ToIntPtr(handle));
-                _tray.CallbackHandles[key] = handle;
-                Lifetime.AddCleanup(() => { handle.Free(); _tray.CallbackHandles.Remove(key); });
-            }
-
-            if (previous.IsAllocated)
-            {
-                previous.Free();
+                var next = CallbackHandle.Alloc(new CallbackHolder(_tray, callback));
+                SDL_SetTrayEntryCallback(entry, &Tray.EntryCallback, (void*)CallbackHandle.ToIntPtr(next));
+                slot.Handle = next;
             }
         }
+        previous.Free();
     }
 
     /// <summary>
     /// Removes this entry (and any submenu under it) from its menu. The wrapper is
-    /// invalid afterward. Callback handles of a removed submenu's descendants are
-    /// released when the tray is disposed.
+    /// invalid afterward and all descendant callbacks are released immediately.
     /// </summary>
     public void Remove()
     {
@@ -118,4 +137,19 @@ public sealed unsafe class TrayEntry
         SDL_RemoveTrayEntry(Entry);
         Lifetime.Invalidate();
     }
+
+    /// <inheritdoc/>
+    public bool Equals(TrayEntry? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is TrayEntry other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two tray entry views by underlying native identity.</summary>
+    public static bool operator ==(TrayEntry? left, TrayEntry? right) => Equals(left, right);
+
+    /// <summary>Compares two tray entry views by underlying native identity.</summary>
+    public static bool operator !=(TrayEntry? left, TrayEntry? right) => !Equals(left, right);
 }

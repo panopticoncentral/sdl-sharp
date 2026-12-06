@@ -6,6 +6,8 @@ namespace SdlSharp.Graphics;
 [Flags]
 public enum SurfaceFlags : uint
 {
+    /// <summary>No surface flags.</summary>
+    None = 0,
     /// <summary>Surface uses preallocated pixel memory.</summary>
     Preallocated = (uint)Native.SDL_SurfaceFlags.SDL_SURFACE_PREALLOCATED,
     /// <summary>Surface needs to be locked to access pixels.</summary>

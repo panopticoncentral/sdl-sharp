@@ -149,11 +149,13 @@ internal static unsafe class ReviewSafetyTests
         using var gamepadProperties = gamepad.Properties;
         using var joystickProperties = virtualDevice.Device.Properties;
         joystickProperties.SetNumber("test.retained-value", 42);
-        using (joystickProperties.Lock()) Throws<InvalidOperationException>(virtualDevice.Device.Dispose, check);
-        using (gamepadProperties.Lock()) Throws<InvalidOperationException>(virtualDevice.Device.Dispose, check);
-        gamepad.Dispose();
+        // Closing one of multiple owners succeeds even while a child lease is active because another owner keeps the handle alive.
+        using (joystickProperties.Lock()) gamepad.Dispose();
         check(gamepadProperties.Id == joystickProperties.Id, "Gamepad and joystick share a native property group");
         check(joystickProperties.GetNumber("test.retained-value") == 42, "Closing gamepad leaves independently opened joystick properties usable");
+        // Now virtualDevice.Device is the sole owner: active property locks must block final destruction.
+        using (joystickProperties.Lock()) Throws<InvalidOperationException>(virtualDevice.Device.Dispose, check);
+        using (gamepadProperties.Lock()) Throws<InvalidOperationException>(virtualDevice.Device.Dispose, check);
         virtualDevice.Dispose();
         Throws<ObjectDisposedException>(() => joystickProperties.GetNames(), check);
         Throws<ObjectDisposedException>(() => gamepadProperties.GetNames(), check);

@@ -8,30 +8,26 @@ namespace SdlSharp.Audio;
 /// </summary>
 public readonly record struct WavData(AudioSpec Spec, byte[] Data)
 {
-    /// <summary>
-    /// Loads audio data from a WAV file.
-    /// </summary>
-    /// <param name="path">Path to the WAV file.</param>
-    /// <returns>The loaded audio spec and data.</returns>
+    /// <summary>Loads audio data from a WAV file.</summary>
     public static unsafe WavData Load(string path)
     {
+        using var pathUtf8 = Utf8Scratch.Require(path, stackalloc byte[256], nameof(path));
         Native.SDL_AudioSpec spec;
         byte* audioBuf;
         uint audioLen;
-        Check(SDL_LoadWAV(ToUtf8(path), &spec, &audioBuf, &audioLen));
+        Check(SDL_LoadWAV(pathUtf8.Span, &spec, &audioBuf, &audioLen));
         try
         {
             var data = new byte[checked((int)audioLen)];
             new Span<byte>(audioBuf, checked((int)audioLen)).CopyTo(data);
-            return new WavData(
-                new AudioSpec((AudioFormat)spec.format, spec.channels, spec.freq),
-                data);
+            return new WavData(AudioSpec.FromNative(spec), data);
         }
         finally
         {
             SDL_free(audioBuf);
         }
     }
+
     /// <summary>Decodes a WAV from memory.</summary>
     public static unsafe WavData Load(ReadOnlySpan<byte> encoded)
     {
@@ -54,7 +50,7 @@ public readonly record struct WavData(AudioSpec Spec, byte[] Data)
         try
         {
             bridge.ThrowIfError(); Check(success);
-            return new(new AudioSpec((AudioFormat)spec.format, spec.channels, spec.freq), new ReadOnlySpan<byte>(data, checked((int)length)).ToArray());
+            return new(AudioSpec.FromNative(spec), new ReadOnlySpan<byte>(data, checked((int)length)).ToArray());
         }
         finally { SDL_free(data); }
     }

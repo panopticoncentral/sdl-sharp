@@ -1,6 +1,6 @@
 {
   "sdlVersion": "3.4.18",
-  "redistVersion": "1.0.1",
+  "redistVersion": "1.0.2",
   "description": "Declared functions across supported and conditional platform headers; managed-reference means a call site, not a lifetime-safety guarantee. Inline helpers/compiler macros are not exports. Review findings are in SDL_REVIEW.md.",
   "counts": {
     "bcl-equivalent": 293,
@@ -1385,6 +1385,7 @@
       "signature": "bool (void)",
       "native": "src/SdlSharp/Native/Clipboard.cs",
       "managedReferences": [
+        "src/SdlSharp/Application.cs",
         "src/SdlSharp/Clipboard.cs"
       ],
       "status": "managed-reference"
@@ -7993,7 +7994,7 @@
       "managedReferences": [
         "src/SdlSharp/Audio/AudioDevice.cs",
         "src/SdlSharp/Audio/AudioSamples.cs",
-        "src/SdlSharp/Audio/AudioStream.cs",
+        "src/SdlSharp/Audio/AudioSpec.cs",
         "src/SdlSharp/Audio/WavData.cs",
         "src/SdlSharp/Clipboard.cs",
         "src/SdlSharp/Graphics/Camera.cs",

@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 using SdlSharp.Input;
@@ -13,16 +15,19 @@ namespace SdlSharp;
 /// </summary>
 public sealed unsafe class Application : IDisposable
 {
-    private static readonly object SessionGate = new();
+    private static readonly Lock SessionGate = new();
+    private static readonly Lock FilterSync = new();
     private static Application? _current;
     private readonly int _thread = Environment.CurrentManagedThreadId;
     private bool _disposed;
     private static int _pendingOperations;
+
     internal static IDisposable BeginOperation()
     {
         Interlocked.Increment(ref _pendingOperations);
         return new SdlScope(() => Interlocked.Decrement(ref _pendingOperations), threadAffine: false);
     }
+
     internal static object? CurrentSession => _current;
 
     /// <summary>Rethrows the next exception caught at an SDL callback boundary.</summary>
@@ -30,8 +35,9 @@ public sealed unsafe class Application : IDisposable
 
     private sealed record PendingMainThread(Action Action, IDisposable Operation, bool Wait)
     {
-        internal System.Runtime.ExceptionServices.ExceptionDispatchInfo? Error;
+        internal ExceptionDispatchInfo? Error;
     }
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void RunOnMainThreadCallback(void* userdata)
     {
@@ -43,7 +49,7 @@ public sealed unsafe class Application : IDisposable
         }
         catch (Exception error)
         {
-            if (pending.Wait) pending.Error = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error);
+            if (pending.Wait) pending.Error = ExceptionDispatchInfo.Capture(error);
             else CallbackErrors.Capture(error);
         }
         finally { handle.Free(); pending.Operation.Dispose(); }
@@ -76,7 +82,9 @@ public sealed unsafe class Application : IDisposable
     /// <param name="flags">The subsystems to shut down.</param>
     public static void QuitSubSystem(InitFlags flags)
     {
-        if (_current is { } current) NativeLifetime.CheckSessionShutdown(current);
+        CallbackErrors.EnsureOutsideCallback();
+        if (_current is { } current && (WasInit() & ~flags) == InitFlags.None)
+            NativeLifetime.CheckSessionShutdown(current);
         SDL_QuitSubSystem((Native.SDL_InitFlags)flags);
     }
 
@@ -123,24 +131,36 @@ public sealed unsafe class Application : IDisposable
     /// <param name="name">The name of the application.</param>
     /// <param name="version">The version of the application.</param>
     /// <param name="identifier">A unique reverse-domain identifier.</param>
-    public static void SetMetadata(string? name, string? version, string? identifier) =>
-        Check(SDL_SetAppMetadata(ToUtf8(name), ToUtf8(version), ToUtf8(identifier)));
+    public static void SetMetadata(string? name, string? version, string? identifier)
+    {
+        using var nameUtf8 = Utf8Scratch.Optional(name, stackalloc byte[128], nameof(name));
+        using var versionUtf8 = Utf8Scratch.Optional(version, stackalloc byte[64], nameof(version));
+        using var idUtf8 = Utf8Scratch.Optional(identifier, stackalloc byte[128], nameof(identifier));
+        Check(SDL_SetAppMetadata(nameUtf8.Span, versionUtf8.Span, idUtf8.Span));
+    }
 
     /// <summary>
     /// Sets a specific metadata property.
     /// </summary>
     /// <param name="name">The property name.</param>
     /// <param name="value">The property value, or null to remove.</param>
-    public static void SetMetadataProperty(string name, string? value) =>
-        Check(SDL_SetAppMetadataProperty(ToUtf8(name), ToUtf8(value)));
+    public static void SetMetadataProperty(string name, string? value)
+    {
+        using var nameUtf8 = Utf8Scratch.Require(name, stackalloc byte[128], nameof(name));
+        using var valUtf8 = Utf8Scratch.Optional(value, stackalloc byte[256], nameof(value));
+        Check(SDL_SetAppMetadataProperty(nameUtf8.Span, valUtf8.Span));
+    }
 
     /// <summary>
     /// Gets a metadata property value.
     /// </summary>
     /// <param name="name">The property name.</param>
     /// <returns>The property value, or null if not set.</returns>
-    public static string? GetMetadataProperty(string name) =>
-        Marshal.PtrToStringUTF8((nint)SDL_GetAppMetadataProperty(ToUtf8(name)));
+    public static string? GetMetadataProperty(string name)
+    {
+        using var nameUtf8 = Utf8Scratch.Require(name, stackalloc byte[128], nameof(name));
+        return Marshal.PtrToStringUTF8((nint)SDL_GetAppMetadataProperty(nameUtf8.Span));
+    }
 
     /// <summary>
     /// Pumps the event loop, gathering pending input events.
@@ -153,12 +173,6 @@ public sealed unsafe class Application : IDisposable
     /// </summary>
     /// <param name="e">The raw event.</param>
     public delegate void RawEventHandler(in RawEvent e);
-
-    /// <summary>
-    /// Raised for every polled event before typed dispatch. The event's
-    /// <see cref="RawEvent.Pointer"/> is only valid during the callback.
-    /// </summary>
-    public static event RawEventHandler? RawEventFilter;
 
     /// <summary>
     /// A predicate applied to a raw event at queue-insertion time (see
@@ -217,6 +231,7 @@ public sealed unsafe class Application : IDisposable
     /// <exception cref="ArgumentException">The handler is already registered.</exception>
     public static void AddEventWatch(RawEventHandler watch)
     {
+        ArgumentNullException.ThrowIfNull(watch);
         CallbackErrors.EnsureOutsideCallback();
         lock (WatchHandles)
         {
@@ -243,6 +258,7 @@ public sealed unsafe class Application : IDisposable
     /// <param name="watch">The watch callback to remove.</param>
     public static void RemoveEventWatch(RawEventHandler watch)
     {
+        ArgumentNullException.ThrowIfNull(watch);
         CallbackErrors.EnsureOutsideCallback();
         CallbackHandle handle;
         lock (WatchHandles)
@@ -262,18 +278,21 @@ public sealed unsafe class Application : IDisposable
     public static void SetEventFilter(RawEventPredicate? filter)
     {
         CallbackErrors.EnsureOutsideCallback();
-        var previous = _eventFilterHandle;
-
-        if (filter == null)
+        CallbackHandle previous;
+        lock (FilterSync)
         {
-            SDL_SetEventFilter(null, null);
-            _eventFilterHandle = default;
-        }
-        else
-        {
-            var handle = CallbackHandle.Alloc(filter);
-            SDL_SetEventFilter(&FilterTrampoline, (void*)CallbackHandle.ToIntPtr(handle));
-            _eventFilterHandle = handle;
+            previous = _eventFilterHandle;
+            if (filter == null)
+            {
+                SDL_SetEventFilter(null, null);
+                _eventFilterHandle = default;
+            }
+            else
+            {
+                var handle = CallbackHandle.Alloc(filter);
+                SDL_SetEventFilter(&FilterTrampoline, (void*)CallbackHandle.ToIntPtr(handle));
+                _eventFilterHandle = handle;
+            }
         }
 
         if (previous.IsAllocated)
@@ -289,6 +308,7 @@ public sealed unsafe class Application : IDisposable
     /// <param name="predicate">The predicate; return false to remove an event.</param>
     public static void FilterEvents(RawEventPredicate predicate)
     {
+        ArgumentNullException.ThrowIfNull(predicate);
         var handle = CallbackHandle.Alloc(predicate);
         try
         {
@@ -300,146 +320,224 @@ public sealed unsafe class Application : IDisposable
         }
     }
 
+    // Replacing a single hub instance at Application.Dispose() guarantees no event
+    // subscription can ever leak across SDL sessions when new events are added.
+    private sealed class EventHub
+    {
+        public RawEventHandler? RawEventFilter;
+        public Action<QuitEventArgs>? Quit;
+        public Action<SystemEventArgs>? SystemEvent;
+        public Action<KeyEventArgs>? KeyDown;
+        public Action<KeyEventArgs>? KeyUp;
+        public Action<TextInputEventArgs>? TextInput;
+        public Action<MouseMotionEventArgs>? MouseMotion;
+        public Action<MouseButtonEventArgs>? MouseButtonDown;
+        public Action<MouseButtonEventArgs>? MouseButtonUp;
+        public Action<MouseWheelEventArgs>? MouseWheel;
+        public Action<WindowEventArgs>? Window;
+        public Action<UserEventArgs>? UserEvent;
+        public Action<DisplayEventArgs>? Display;
+        public Action<InputDeviceEventArgs>? KeyboardAdded;
+        public Action<InputDeviceEventArgs>? KeyboardRemoved;
+        public Action<InputDeviceEventArgs>? MouseAdded;
+        public Action<InputDeviceEventArgs>? MouseRemoved;
+        public Action<TextEditingEventArgs>? TextEditing;
+        public Action<TextEditingCandidatesEventArgs>? TextEditingCandidates;
+        public Action<JoyAxisEventArgs>? JoystickAxisMotion;
+        public Action<JoyBallEventArgs>? JoystickBallMotion;
+        public Action<JoyHatEventArgs>? JoystickHatMotion;
+        public Action<JoyButtonEventArgs>? JoystickButtonDown;
+        public Action<JoyButtonEventArgs>? JoystickButtonUp;
+        public Action<JoyDeviceEventArgs>? JoystickAdded;
+        public Action<JoyDeviceEventArgs>? JoystickRemoved;
+        public Action<JoyDeviceEventArgs>? JoystickUpdateComplete;
+        public Action<JoyBatteryEventArgs>? JoystickBatteryUpdated;
+        public Action<GamepadAxisEventArgs>? GamepadAxisMotion;
+        public Action<GamepadButtonEventArgs>? GamepadButtonDown;
+        public Action<GamepadButtonEventArgs>? GamepadButtonUp;
+        public Action<GamepadDeviceEventArgs>? GamepadAdded;
+        public Action<GamepadDeviceEventArgs>? GamepadRemoved;
+        public Action<GamepadDeviceEventArgs>? GamepadRemapped;
+        public Action<GamepadDeviceEventArgs>? GamepadUpdateComplete;
+        public Action<GamepadDeviceEventArgs>? GamepadSteamHandleUpdated;
+        public Action<GamepadTouchpadEventArgs>? GamepadTouchpadDown;
+        public Action<GamepadTouchpadEventArgs>? GamepadTouchpadMotion;
+        public Action<GamepadTouchpadEventArgs>? GamepadTouchpadUp;
+        public Action<GamepadSensorEventArgs>? GamepadSensorUpdate;
+        public Action<TouchFingerEventArgs>? FingerDown;
+        public Action<TouchFingerEventArgs>? FingerUp;
+        public Action<TouchFingerEventArgs>? FingerMotion;
+        public Action<TouchFingerEventArgs>? FingerCanceled;
+        public Action<PinchFingerEventArgs>? PinchBegin;
+        public Action<PinchFingerEventArgs>? PinchUpdate;
+        public Action<PinchFingerEventArgs>? PinchEnd;
+        public Action<PenProximityEventArgs>? PenProximityIn;
+        public Action<PenProximityEventArgs>? PenProximityOut;
+        public Action<PenTouchEventArgs>? PenDown;
+        public Action<PenTouchEventArgs>? PenUp;
+        public Action<PenMotionEventArgs>? PenMotion;
+        public Action<PenButtonEventArgs>? PenButtonDown;
+        public Action<PenButtonEventArgs>? PenButtonUp;
+        public Action<PenAxisEventArgs>? PenAxisMotion;
+        public Action<DropEventArgs>? Drop;
+        public Action<ClipboardEventArgs>? ClipboardUpdate;
+        public Action<SensorEventArgs>? SensorUpdate;
+        public Action<AudioDeviceEventArgs>? AudioDeviceEvent;
+        public Action<CameraDeviceEventArgs>? CameraDeviceEvent;
+        public Action<RenderEventArgs>? RenderEvent;
+    }
+
+    private static EventHub _events = new();
+
+    /// <summary>
+    /// Raised for every polled event before typed dispatch. The event's
+    /// <see cref="RawEvent.Pointer"/> is only valid during the callback.
+    /// </summary>
+    public static event RawEventHandler? RawEventFilter { add => _events.RawEventFilter += value; remove => _events.RawEventFilter -= value; }
+
     /// <summary>Raised when the user requests a quit (e.g. closes the last window).</summary>
-    public static event Action<QuitEventArgs>? Quit;
+    public static event Action<QuitEventArgs>? Quit { add => _events.Quit += value; remove => _events.Quit -= value; }
+
+    /// <summary>Raised for application and system lifecycle events (theme, locale, keymap, low memory, background/foreground, screen keyboard).</summary>
+    public static event Action<SystemEventArgs>? SystemEvent { add => _events.SystemEvent += value; remove => _events.SystemEvent -= value; }
 
     /// <summary>Raised when a key is pressed.</summary>
-    public static event Action<KeyEventArgs>? KeyDown;
+    public static event Action<KeyEventArgs>? KeyDown { add => _events.KeyDown += value; remove => _events.KeyDown -= value; }
 
     /// <summary>Raised when a key is released.</summary>
-    public static event Action<KeyEventArgs>? KeyUp;
+    public static event Action<KeyEventArgs>? KeyUp { add => _events.KeyUp += value; remove => _events.KeyUp -= value; }
 
     /// <summary>Raised when text is entered via the keyboard.</summary>
-    public static event Action<TextInputEventArgs>? TextInput;
+    public static event Action<TextInputEventArgs>? TextInput { add => _events.TextInput += value; remove => _events.TextInput -= value; }
 
     /// <summary>Raised when the mouse moves.</summary>
-    public static event Action<MouseMotionEventArgs>? MouseMotion;
+    public static event Action<MouseMotionEventArgs>? MouseMotion { add => _events.MouseMotion += value; remove => _events.MouseMotion -= value; }
 
     /// <summary>Raised when a mouse button is pressed.</summary>
-    public static event Action<MouseButtonEventArgs>? MouseButtonDown;
+    public static event Action<MouseButtonEventArgs>? MouseButtonDown { add => _events.MouseButtonDown += value; remove => _events.MouseButtonDown -= value; }
 
     /// <summary>Raised when a mouse button is released.</summary>
-    public static event Action<MouseButtonEventArgs>? MouseButtonUp;
+    public static event Action<MouseButtonEventArgs>? MouseButtonUp { add => _events.MouseButtonUp += value; remove => _events.MouseButtonUp -= value; }
 
     /// <summary>Raised when the mouse wheel is scrolled.</summary>
-    public static event Action<MouseWheelEventArgs>? MouseWheel;
+    public static event Action<MouseWheelEventArgs>? MouseWheel { add => _events.MouseWheel += value; remove => _events.MouseWheel -= value; }
 
     /// <summary>Raised for window events (shown, hidden, moved, resized, etc.).</summary>
-    public static event Action<WindowEventArgs>? Window;
+    public static event Action<WindowEventArgs>? Window { add => _events.Window += value; remove => _events.Window -= value; }
 
     /// <summary>Raised for user-defined events (see <see cref="RegisterEvents"/>).</summary>
-    public static event Action<UserEventArgs>? UserEvent;
+    public static event Action<UserEventArgs>? UserEvent { add => _events.UserEvent += value; remove => _events.UserEvent -= value; }
 
     /// <summary>Raised for display events (orientation, connect/disconnect, moved, etc.).</summary>
-    public static event Action<DisplayEventArgs>? Display;
+    public static event Action<DisplayEventArgs>? Display { add => _events.Display += value; remove => _events.Display -= value; }
 
     /// <summary>Raised when a keyboard is connected.</summary>
-    public static event Action<InputDeviceEventArgs>? KeyboardAdded;
+    public static event Action<InputDeviceEventArgs>? KeyboardAdded { add => _events.KeyboardAdded += value; remove => _events.KeyboardAdded -= value; }
     /// <summary>Raised when a keyboard is disconnected.</summary>
-    public static event Action<InputDeviceEventArgs>? KeyboardRemoved;
+    public static event Action<InputDeviceEventArgs>? KeyboardRemoved { add => _events.KeyboardRemoved += value; remove => _events.KeyboardRemoved -= value; }
     /// <summary>Raised when a mouse is connected.</summary>
-    public static event Action<InputDeviceEventArgs>? MouseAdded;
+    public static event Action<InputDeviceEventArgs>? MouseAdded { add => _events.MouseAdded += value; remove => _events.MouseAdded -= value; }
     /// <summary>Raised when a mouse is disconnected.</summary>
-    public static event Action<InputDeviceEventArgs>? MouseRemoved;
+    public static event Action<InputDeviceEventArgs>? MouseRemoved { add => _events.MouseRemoved += value; remove => _events.MouseRemoved -= value; }
 
     /// <summary>Raised while composing text through an IME.</summary>
-    public static event Action<TextEditingEventArgs>? TextEditing;
+    public static event Action<TextEditingEventArgs>? TextEditing { add => _events.TextEditing += value; remove => _events.TextEditing -= value; }
     /// <summary>Raised when the IME candidate list changes.</summary>
-    public static event Action<TextEditingCandidatesEventArgs>? TextEditingCandidates;
+    public static event Action<TextEditingCandidatesEventArgs>? TextEditingCandidates { add => _events.TextEditingCandidates += value; remove => _events.TextEditingCandidates -= value; }
 
     /// <summary>Raised on joystick axis motion.</summary>
-    public static event Action<JoyAxisEventArgs>? JoystickAxisMotion;
+    public static event Action<JoyAxisEventArgs>? JoystickAxisMotion { add => _events.JoystickAxisMotion += value; remove => _events.JoystickAxisMotion -= value; }
     /// <summary>Raised on joystick trackball motion.</summary>
-    public static event Action<JoyBallEventArgs>? JoystickBallMotion;
+    public static event Action<JoyBallEventArgs>? JoystickBallMotion { add => _events.JoystickBallMotion += value; remove => _events.JoystickBallMotion -= value; }
     /// <summary>Raised on joystick hat motion.</summary>
-    public static event Action<JoyHatEventArgs>? JoystickHatMotion;
+    public static event Action<JoyHatEventArgs>? JoystickHatMotion { add => _events.JoystickHatMotion += value; remove => _events.JoystickHatMotion -= value; }
     /// <summary>Raised when a joystick button is pressed.</summary>
-    public static event Action<JoyButtonEventArgs>? JoystickButtonDown;
+    public static event Action<JoyButtonEventArgs>? JoystickButtonDown { add => _events.JoystickButtonDown += value; remove => _events.JoystickButtonDown -= value; }
     /// <summary>Raised when a joystick button is released.</summary>
-    public static event Action<JoyButtonEventArgs>? JoystickButtonUp;
+    public static event Action<JoyButtonEventArgs>? JoystickButtonUp { add => _events.JoystickButtonUp += value; remove => _events.JoystickButtonUp -= value; }
     /// <summary>Raised when a joystick is connected.</summary>
-    public static event Action<JoyDeviceEventArgs>? JoystickAdded;
+    public static event Action<JoyDeviceEventArgs>? JoystickAdded { add => _events.JoystickAdded += value; remove => _events.JoystickAdded -= value; }
     /// <summary>Raised when a joystick is disconnected.</summary>
-    public static event Action<JoyDeviceEventArgs>? JoystickRemoved;
+    public static event Action<JoyDeviceEventArgs>? JoystickRemoved { add => _events.JoystickRemoved += value; remove => _events.JoystickRemoved -= value; }
     /// <summary>Raised when a joystick finishes an update cycle.</summary>
-    public static event Action<JoyDeviceEventArgs>? JoystickUpdateComplete;
+    public static event Action<JoyDeviceEventArgs>? JoystickUpdateComplete { add => _events.JoystickUpdateComplete += value; remove => _events.JoystickUpdateComplete -= value; }
     /// <summary>Raised when a joystick battery level changes.</summary>
-    public static event Action<JoyBatteryEventArgs>? JoystickBatteryUpdated;
+    public static event Action<JoyBatteryEventArgs>? JoystickBatteryUpdated { add => _events.JoystickBatteryUpdated += value; remove => _events.JoystickBatteryUpdated -= value; }
 
     /// <summary>Raised on gamepad axis motion.</summary>
-    public static event Action<GamepadAxisEventArgs>? GamepadAxisMotion;
+    public static event Action<GamepadAxisEventArgs>? GamepadAxisMotion { add => _events.GamepadAxisMotion += value; remove => _events.GamepadAxisMotion -= value; }
     /// <summary>Raised when a gamepad button is pressed.</summary>
-    public static event Action<GamepadButtonEventArgs>? GamepadButtonDown;
+    public static event Action<GamepadButtonEventArgs>? GamepadButtonDown { add => _events.GamepadButtonDown += value; remove => _events.GamepadButtonDown -= value; }
     /// <summary>Raised when a gamepad button is released.</summary>
-    public static event Action<GamepadButtonEventArgs>? GamepadButtonUp;
+    public static event Action<GamepadButtonEventArgs>? GamepadButtonUp { add => _events.GamepadButtonUp += value; remove => _events.GamepadButtonUp -= value; }
     /// <summary>Raised when a gamepad is connected.</summary>
-    public static event Action<GamepadDeviceEventArgs>? GamepadAdded;
+    public static event Action<GamepadDeviceEventArgs>? GamepadAdded { add => _events.GamepadAdded += value; remove => _events.GamepadAdded -= value; }
     /// <summary>Raised when a gamepad is disconnected.</summary>
-    public static event Action<GamepadDeviceEventArgs>? GamepadRemoved;
+    public static event Action<GamepadDeviceEventArgs>? GamepadRemoved { add => _events.GamepadRemoved += value; remove => _events.GamepadRemoved -= value; }
     /// <summary>Raised when a gamepad mapping is updated.</summary>
-    public static event Action<GamepadDeviceEventArgs>? GamepadRemapped;
+    public static event Action<GamepadDeviceEventArgs>? GamepadRemapped { add => _events.GamepadRemapped += value; remove => _events.GamepadRemapped -= value; }
     /// <summary>Raised when a gamepad finishes an update cycle.</summary>
-    public static event Action<GamepadDeviceEventArgs>? GamepadUpdateComplete;
+    public static event Action<GamepadDeviceEventArgs>? GamepadUpdateComplete { add => _events.GamepadUpdateComplete += value; remove => _events.GamepadUpdateComplete -= value; }
     /// <summary>Raised when a gamepad's Steam handle changes.</summary>
-    public static event Action<GamepadDeviceEventArgs>? GamepadSteamHandleUpdated;
+    public static event Action<GamepadDeviceEventArgs>? GamepadSteamHandleUpdated { add => _events.GamepadSteamHandleUpdated += value; remove => _events.GamepadSteamHandleUpdated -= value; }
     /// <summary>Raised when a gamepad touchpad finger touches down.</summary>
-    public static event Action<GamepadTouchpadEventArgs>? GamepadTouchpadDown;
+    public static event Action<GamepadTouchpadEventArgs>? GamepadTouchpadDown { add => _events.GamepadTouchpadDown += value; remove => _events.GamepadTouchpadDown -= value; }
     /// <summary>Raised when a gamepad touchpad finger moves.</summary>
-    public static event Action<GamepadTouchpadEventArgs>? GamepadTouchpadMotion;
+    public static event Action<GamepadTouchpadEventArgs>? GamepadTouchpadMotion { add => _events.GamepadTouchpadMotion += value; remove => _events.GamepadTouchpadMotion -= value; }
     /// <summary>Raised when a gamepad touchpad finger lifts.</summary>
-    public static event Action<GamepadTouchpadEventArgs>? GamepadTouchpadUp;
+    public static event Action<GamepadTouchpadEventArgs>? GamepadTouchpadUp { add => _events.GamepadTouchpadUp += value; remove => _events.GamepadTouchpadUp -= value; }
     /// <summary>Raised on a gamepad sensor update.</summary>
-    public static event Action<GamepadSensorEventArgs>? GamepadSensorUpdate;
+    public static event Action<GamepadSensorEventArgs>? GamepadSensorUpdate { add => _events.GamepadSensorUpdate += value; remove => _events.GamepadSensorUpdate -= value; }
 
     /// <summary>Raised when a finger touches down.</summary>
-    public static event Action<TouchFingerEventArgs>? FingerDown;
+    public static event Action<TouchFingerEventArgs>? FingerDown { add => _events.FingerDown += value; remove => _events.FingerDown -= value; }
     /// <summary>Raised when a finger lifts.</summary>
-    public static event Action<TouchFingerEventArgs>? FingerUp;
+    public static event Action<TouchFingerEventArgs>? FingerUp { add => _events.FingerUp += value; remove => _events.FingerUp -= value; }
     /// <summary>Raised when a finger moves.</summary>
-    public static event Action<TouchFingerEventArgs>? FingerMotion;
+    public static event Action<TouchFingerEventArgs>? FingerMotion { add => _events.FingerMotion += value; remove => _events.FingerMotion -= value; }
     /// <summary>Raised when a finger touch is canceled.</summary>
-    public static event Action<TouchFingerEventArgs>? FingerCanceled;
+    public static event Action<TouchFingerEventArgs>? FingerCanceled { add => _events.FingerCanceled += value; remove => _events.FingerCanceled -= value; }
     /// <summary>Raised when a pinch gesture begins.</summary>
-    public static event Action<PinchFingerEventArgs>? PinchBegin;
+    public static event Action<PinchFingerEventArgs>? PinchBegin { add => _events.PinchBegin += value; remove => _events.PinchBegin -= value; }
     /// <summary>Raised as a pinch gesture updates.</summary>
-    public static event Action<PinchFingerEventArgs>? PinchUpdate;
+    public static event Action<PinchFingerEventArgs>? PinchUpdate { add => _events.PinchUpdate += value; remove => _events.PinchUpdate -= value; }
     /// <summary>Raised when a pinch gesture ends.</summary>
-    public static event Action<PinchFingerEventArgs>? PinchEnd;
+    public static event Action<PinchFingerEventArgs>? PinchEnd { add => _events.PinchEnd += value; remove => _events.PinchEnd -= value; }
 
     /// <summary>Raised when a pen enters proximity.</summary>
-    public static event Action<PenProximityEventArgs>? PenProximityIn;
+    public static event Action<PenProximityEventArgs>? PenProximityIn { add => _events.PenProximityIn += value; remove => _events.PenProximityIn -= value; }
     /// <summary>Raised when a pen leaves proximity.</summary>
-    public static event Action<PenProximityEventArgs>? PenProximityOut;
+    public static event Action<PenProximityEventArgs>? PenProximityOut { add => _events.PenProximityOut += value; remove => _events.PenProximityOut -= value; }
     /// <summary>Raised when a pen touches down.</summary>
-    public static event Action<PenTouchEventArgs>? PenDown;
+    public static event Action<PenTouchEventArgs>? PenDown { add => _events.PenDown += value; remove => _events.PenDown -= value; }
     /// <summary>Raised when a pen lifts.</summary>
-    public static event Action<PenTouchEventArgs>? PenUp;
+    public static event Action<PenTouchEventArgs>? PenUp { add => _events.PenUp += value; remove => _events.PenUp -= value; }
     /// <summary>Raised when a pen moves.</summary>
-    public static event Action<PenMotionEventArgs>? PenMotion;
+    public static event Action<PenMotionEventArgs>? PenMotion { add => _events.PenMotion += value; remove => _events.PenMotion -= value; }
     /// <summary>Raised when a pen button is pressed.</summary>
-    public static event Action<PenButtonEventArgs>? PenButtonDown;
+    public static event Action<PenButtonEventArgs>? PenButtonDown { add => _events.PenButtonDown += value; remove => _events.PenButtonDown -= value; }
     /// <summary>Raised when a pen button is released.</summary>
-    public static event Action<PenButtonEventArgs>? PenButtonUp;
+    public static event Action<PenButtonEventArgs>? PenButtonUp { add => _events.PenButtonUp += value; remove => _events.PenButtonUp -= value; }
     /// <summary>Raised on a pen axis change.</summary>
-    public static event Action<PenAxisEventArgs>? PenAxisMotion;
+    public static event Action<PenAxisEventArgs>? PenAxisMotion { add => _events.PenAxisMotion += value; remove => _events.PenAxisMotion -= value; }
 
     /// <summary>Raised for each drop event (begin, file, text, position, complete).</summary>
-    public static event Action<DropEventArgs>? Drop;
+    public static event Action<DropEventArgs>? Drop { add => _events.Drop += value; remove => _events.Drop -= value; }
 
     /// <summary>Raised when the clipboard contents change.</summary>
-    public static event Action<ClipboardEventArgs>? ClipboardUpdate;
+    public static event Action<ClipboardEventArgs>? ClipboardUpdate { add => _events.ClipboardUpdate += value; remove => _events.ClipboardUpdate -= value; }
 
     /// <summary>Raised on a sensor update.</summary>
-    public static event Action<SensorEventArgs>? SensorUpdate;
+    public static event Action<SensorEventArgs>? SensorUpdate { add => _events.SensorUpdate += value; remove => _events.SensorUpdate -= value; }
 
     /// <summary>Raised on audio-device hotplug (added, removed, format changed).</summary>
-    public static event Action<AudioDeviceEventArgs>? AudioDeviceEvent;
+    public static event Action<AudioDeviceEventArgs>? AudioDeviceEvent { add => _events.AudioDeviceEvent += value; remove => _events.AudioDeviceEvent -= value; }
 
     /// <summary>Raised on camera-device hotplug/permission changes.</summary>
-    public static event Action<CameraDeviceEventArgs>? CameraDeviceEvent;
+    public static event Action<CameraDeviceEventArgs>? CameraDeviceEvent { add => _events.CameraDeviceEvent += value; remove => _events.CameraDeviceEvent -= value; }
 
     /// <summary>Raised on render target/device reset or loss.</summary>
-    public static event Action<RenderEventArgs>? RenderEvent;
+    public static event Action<RenderEventArgs>? RenderEvent { add => _events.RenderEvent += value; remove => _events.RenderEvent -= value; }
 
     /// <summary>
     /// Allocates a contiguous block of user event types for use with <see cref="PushUserEvent"/>.
@@ -449,6 +547,7 @@ public sealed unsafe class Application : IDisposable
     /// <exception cref="SdlException">No more user event types are available.</exception>
     public static EventType RegisterEvents(int count)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
         var first = SDL_RegisterEvents(count);
         if (first == 0)
         {
@@ -467,14 +566,19 @@ public sealed unsafe class Application : IDisposable
     /// <param name="code">A user-defined code.</param>
     /// <param name="data1">A user-defined pointer, or 0.</param>
     /// <param name="data2">A user-defined pointer, or 0.</param>
+    /// <param name="windowId">An optional associated window ID, or 0.</param>
     /// <returns>True if the event was queued; false if a filter dropped it.</returns>
-    public static bool PushUserEvent(EventType type, int code, nint data1 = 0, nint data2 = 0)
+    public static bool PushUserEvent(EventType type, int code, nint data1 = 0, nint data2 = 0, uint windowId = 0)
     {
+        if (type < EventType.User || type > EventType.Last)
+            throw new ArgumentOutOfRangeException(nameof(type), "User events must use a type registered via RegisterEvents (at or above EventType.User).");
+
         var e = new Native.SDL_Event
         {
             user = new Native.SDL_UserEvent
             {
                 type = (uint)type,
+                windowID = new Native.SDL_WindowID(windowId),
                 code = code,
                 data1 = (void*)data1,
                 data2 = (void*)data2,
@@ -512,36 +616,51 @@ public sealed unsafe class Application : IDisposable
     /// </summary>
     /// <param name="timeoutMilliseconds">Maximum time to wait, or -1 to wait indefinitely.</param>
     /// <returns>True if an event was dispatched, false if the wait timed out.</returns>
-    public static bool WaitDispatchEvent(int timeoutMilliseconds = -1)
+    public static bool WaitDispatchEvent(int timeoutMilliseconds = -1) =>
+        WaitDispatchEvent(out _, timeoutMilliseconds);
+
+    /// <summary>
+    /// Waits for the next event (up to an optional timeout), dispatches it, and reports whether it was a quit event.
+    /// Must be called on the main thread.
+    /// </summary>
+    /// <param name="gotQuit">Set to true if the dispatched event was a quit event.</param>
+    /// <param name="timeoutMilliseconds">Maximum time to wait, or -1 to wait indefinitely.</param>
+    /// <returns>True if an event was dispatched, false if the wait timed out.</returns>
+    public static bool WaitDispatchEvent(out bool gotQuit, int timeoutMilliseconds = -1)
     {
         Native.SDL_Event e;
         var got = timeoutMilliseconds < 0
             ? SDL_WaitEvent(&e)
             : SDL_WaitEventTimeout(&e, timeoutMilliseconds);
 
-        if (!got) return false;
+        if (!got)
+        {
+            gotQuit = false;
+            return false;
+        }
 
-        DispatchOne(&e);
+        gotQuit = DispatchOne(&e);
         return true;
     }
 
     private static bool DispatchOne(Native.SDL_Event* ep)
     {
         ref var e = ref *ep;
+        var events = _events;
         var gotQuit = false;
 
-        RawEventFilter?.Invoke(new RawEvent((EventType)e.type, (nint)ep));
+        events.RawEventFilter?.Invoke(new RawEvent((EventType)e.type, (nint)ep));
 
         switch ((Native.SDL_EventType)e.type)
         {
             case Native.SDL_EventType.SDL_EVENT_QUIT:
                 gotQuit = true;
-                Quit?.Invoke(new QuitEventArgs());
+                events.Quit?.Invoke(new QuitEventArgs());
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_KEY_DOWN:
             case Native.SDL_EventType.SDL_EVENT_KEY_UP:
-                var keyHandler = e.type == (uint)Native.SDL_EventType.SDL_EVENT_KEY_DOWN ? KeyDown : KeyUp;
+                var keyHandler = e.type == (uint)Native.SDL_EventType.SDL_EVENT_KEY_DOWN ? events.KeyDown : events.KeyUp;
                 keyHandler?.Invoke(new KeyEventArgs(
                     e.key.windowID.Value,
                     (Scancode)e.key.scancode,
@@ -552,22 +671,22 @@ public sealed unsafe class Application : IDisposable
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_TEXT_INPUT:
-                TextInput?.Invoke(new TextInputEventArgs(
+                events.TextInput?.Invoke(new TextInputEventArgs(
                     e.text.windowID.Value,
                     Marshal.PtrToStringUTF8((nint)e.text.text)));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_MOUSE_MOTION:
-                MouseMotion?.Invoke(new MouseMotionEventArgs(
+                events.MouseMotion?.Invoke(new MouseMotionEventArgs(
                     e.motion.windowID.Value,
                     e.motion.x, e.motion.y,
                     e.motion.xrel, e.motion.yrel,
-                    e.motion.state));
+                    (MouseButtonMask)e.motion.state));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN:
             case Native.SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP:
-                var btnHandler = e.type == (uint)Native.SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN ? MouseButtonDown : MouseButtonUp;
+                var btnHandler = e.type == (uint)Native.SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN ? events.MouseButtonDown : events.MouseButtonUp;
                 btnHandler?.Invoke(new MouseButtonEventArgs(
                     e.button.windowID.Value,
                     (MouseButton)e.button.button,
@@ -577,7 +696,7 @@ public sealed unsafe class Application : IDisposable
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_MOUSE_WHEEL:
-                MouseWheel?.Invoke(new MouseWheelEventArgs(
+                events.MouseWheel?.Invoke(new MouseWheelEventArgs(
                     e.wheel.windowID.Value,
                     e.wheel.x, e.wheel.y,
                     e.wheel.mouse_x, e.wheel.mouse_y,
@@ -585,13 +704,14 @@ public sealed unsafe class Application : IDisposable
                 break;
 
             case >= Native.SDL_EventType.SDL_EVENT_WINDOW_FIRST and <= Native.SDL_EventType.SDL_EVENT_WINDOW_LAST:
-                Window?.Invoke(new WindowEventArgs(
+                events.Window?.Invoke(new WindowEventArgs(
+                    (EventType)e.type,
                     e.window.windowID.Value,
                     e.window.data1, e.window.data2));
                 break;
 
             case >= Native.SDL_EventType.SDL_EVENT_USER:
-                UserEvent?.Invoke(new UserEventArgs(
+                events.UserEvent?.Invoke(new UserEventArgs(
                     (EventType)e.type,
                     e.user.windowID.Value,
                     e.user.code,
@@ -600,43 +720,57 @@ public sealed unsafe class Application : IDisposable
                 break;
 
             default:
-                DispatchExtended(ref e);
+                DispatchExtended(events, ref e);
                 break;
         }
 
         return gotQuit;
     }
 
-    private static void DispatchExtended(ref Native.SDL_Event e)
+    private static void DispatchExtended(EventHub events, ref Native.SDL_Event e)
     {
         switch ((Native.SDL_EventType)e.type)
         {
+            case Native.SDL_EventType.SDL_EVENT_TERMINATING:
+            case Native.SDL_EventType.SDL_EVENT_LOW_MEMORY:
+            case Native.SDL_EventType.SDL_EVENT_WILL_ENTER_BACKGROUND:
+            case Native.SDL_EventType.SDL_EVENT_DID_ENTER_BACKGROUND:
+            case Native.SDL_EventType.SDL_EVENT_WILL_ENTER_FOREGROUND:
+            case Native.SDL_EventType.SDL_EVENT_DID_ENTER_FOREGROUND:
+            case Native.SDL_EventType.SDL_EVENT_LOCALE_CHANGED:
+            case Native.SDL_EventType.SDL_EVENT_SYSTEM_THEME_CHANGED:
+            case Native.SDL_EventType.SDL_EVENT_KEYMAP_CHANGED:
+            case Native.SDL_EventType.SDL_EVENT_SCREEN_KEYBOARD_SHOWN:
+            case Native.SDL_EventType.SDL_EVENT_SCREEN_KEYBOARD_HIDDEN:
+                events.SystemEvent?.Invoke(new SystemEventArgs((EventType)e.type));
+                break;
+
             case >= Native.SDL_EventType.SDL_EVENT_DISPLAY_FIRST and <= Native.SDL_EventType.SDL_EVENT_DISPLAY_LAST:
-                Display?.Invoke(new DisplayEventArgs(
+                events.Display?.Invoke(new DisplayEventArgs(
                     (EventType)e.type, e.display.displayID.Value, e.display.data1, e.display.data2));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_KEYBOARD_ADDED:
-                KeyboardAdded?.Invoke(new InputDeviceEventArgs(e.kdevice.which));
+                events.KeyboardAdded?.Invoke(new InputDeviceEventArgs(e.kdevice.which));
                 break;
             case Native.SDL_EventType.SDL_EVENT_KEYBOARD_REMOVED:
-                KeyboardRemoved?.Invoke(new InputDeviceEventArgs(e.kdevice.which));
+                events.KeyboardRemoved?.Invoke(new InputDeviceEventArgs(e.kdevice.which));
                 break;
             case Native.SDL_EventType.SDL_EVENT_MOUSE_ADDED:
-                MouseAdded?.Invoke(new InputDeviceEventArgs(e.mdevice.which));
+                events.MouseAdded?.Invoke(new InputDeviceEventArgs(e.mdevice.which));
                 break;
             case Native.SDL_EventType.SDL_EVENT_MOUSE_REMOVED:
-                MouseRemoved?.Invoke(new InputDeviceEventArgs(e.mdevice.which));
+                events.MouseRemoved?.Invoke(new InputDeviceEventArgs(e.mdevice.which));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_TEXT_EDITING:
-                TextEditing?.Invoke(new TextEditingEventArgs(
+                events.TextEditing?.Invoke(new TextEditingEventArgs(
                     e.edit.windowID.Value,
                     Marshal.PtrToStringUTF8((nint)e.edit.text),
                     e.edit.start, e.edit.length));
                 break;
             case Native.SDL_EventType.SDL_EVENT_TEXT_EDITING_CANDIDATES:
-                TextEditingCandidates?.Invoke(new TextEditingCandidatesEventArgs(
+                events.TextEditingCandidates?.Invoke(new TextEditingCandidatesEventArgs(
                     e.editCandidates.windowID.Value,
                     ReadStringArray(e.editCandidates.candidates, e.editCandidates.num_candidates),
                     e.editCandidates.selected_candidate,
@@ -644,119 +778,119 @@ public sealed unsafe class Application : IDisposable
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_AXIS_MOTION:
-                JoystickAxisMotion?.Invoke(new JoyAxisEventArgs(e.jaxis.which.Value, e.jaxis.axis, e.jaxis.value));
+                events.JoystickAxisMotion?.Invoke(new JoyAxisEventArgs(e.jaxis.which.Value, e.jaxis.axis, e.jaxis.value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_BALL_MOTION:
-                JoystickBallMotion?.Invoke(new JoyBallEventArgs(e.jball.which.Value, e.jball.ball, e.jball.xrel, e.jball.yrel));
+                events.JoystickBallMotion?.Invoke(new JoyBallEventArgs(e.jball.which.Value, e.jball.ball, e.jball.xrel, e.jball.yrel));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_HAT_MOTION:
-                JoystickHatMotion?.Invoke(new JoyHatEventArgs(e.jhat.which.Value, e.jhat.hat, (HatPosition)e.jhat.value));
+                events.JoystickHatMotion?.Invoke(new JoyHatEventArgs(e.jhat.which.Value, e.jhat.hat, (HatPosition)e.jhat.value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-                JoystickButtonDown?.Invoke(new JoyButtonEventArgs(e.jbutton.which.Value, e.jbutton.button, e.jbutton.down != 0));
+                events.JoystickButtonDown?.Invoke(new JoyButtonEventArgs(e.jbutton.which.Value, e.jbutton.button, e.jbutton.down != 0));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_BUTTON_UP:
-                JoystickButtonUp?.Invoke(new JoyButtonEventArgs(e.jbutton.which.Value, e.jbutton.button, e.jbutton.down != 0));
+                events.JoystickButtonUp?.Invoke(new JoyButtonEventArgs(e.jbutton.which.Value, e.jbutton.button, e.jbutton.down != 0));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_ADDED:
-                JoystickAdded?.Invoke(new JoyDeviceEventArgs(e.jdevice.which.Value));
+                events.JoystickAdded?.Invoke(new JoyDeviceEventArgs(e.jdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_REMOVED:
-                JoystickRemoved?.Invoke(new JoyDeviceEventArgs(e.jdevice.which.Value));
+                events.JoystickRemoved?.Invoke(new JoyDeviceEventArgs(e.jdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_UPDATE_COMPLETE:
-                JoystickUpdateComplete?.Invoke(new JoyDeviceEventArgs(e.jdevice.which.Value));
+                events.JoystickUpdateComplete?.Invoke(new JoyDeviceEventArgs(e.jdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_JOYSTICK_BATTERY_UPDATED:
-                JoystickBatteryUpdated?.Invoke(new JoyBatteryEventArgs(
+                events.JoystickBatteryUpdated?.Invoke(new JoyBatteryEventArgs(
                     e.jbattery.which.Value, (PowerState)e.jbattery.state, e.jbattery.percent));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION:
-                GamepadAxisMotion?.Invoke(new GamepadAxisEventArgs(e.gaxis.which.Value, (GamepadAxis)e.gaxis.axis, e.gaxis.value));
+                events.GamepadAxisMotion?.Invoke(new GamepadAxisEventArgs(e.gaxis.which.Value, (GamepadAxis)(sbyte)e.gaxis.axis, e.gaxis.value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-                GamepadButtonDown?.Invoke(new GamepadButtonEventArgs(e.gbutton.which.Value, (GamepadButton)e.gbutton.button, e.gbutton.down != 0));
+                events.GamepadButtonDown?.Invoke(new GamepadButtonEventArgs(e.gbutton.which.Value, (GamepadButton)(sbyte)e.gbutton.button, e.gbutton.down != 0));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP:
-                GamepadButtonUp?.Invoke(new GamepadButtonEventArgs(e.gbutton.which.Value, (GamepadButton)e.gbutton.button, e.gbutton.down != 0));
+                events.GamepadButtonUp?.Invoke(new GamepadButtonEventArgs(e.gbutton.which.Value, (GamepadButton)(sbyte)e.gbutton.button, e.gbutton.down != 0));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_ADDED:
-                GamepadAdded?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
+                events.GamepadAdded?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_REMOVED:
-                GamepadRemoved?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
+                events.GamepadRemoved?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_REMAPPED:
-                GamepadRemapped?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
+                events.GamepadRemapped?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_UPDATE_COMPLETE:
-                GamepadUpdateComplete?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
+                events.GamepadUpdateComplete?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED:
-                GamepadSteamHandleUpdated?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
+                events.GamepadSteamHandleUpdated?.Invoke(new GamepadDeviceEventArgs(e.gdevice.which.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN:
-                GamepadTouchpadDown?.Invoke(ToTouchpadArgs(ref e));
+                events.GamepadTouchpadDown?.Invoke(ToTouchpadArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION:
-                GamepadTouchpadMotion?.Invoke(ToTouchpadArgs(ref e));
+                events.GamepadTouchpadMotion?.Invoke(ToTouchpadArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_TOUCHPAD_UP:
-                GamepadTouchpadUp?.Invoke(ToTouchpadArgs(ref e));
+                events.GamepadTouchpadUp?.Invoke(ToTouchpadArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_GAMEPAD_SENSOR_UPDATE:
-                GamepadSensorUpdate?.Invoke(new GamepadSensorEventArgs(
-                    e.gsensor.which.Value, e.gsensor.sensor,
+                events.GamepadSensorUpdate?.Invoke(new GamepadSensorEventArgs(
+                    e.gsensor.which.Value, (SensorType)e.gsensor.sensor,
                     e.gsensor.data[0], e.gsensor.data[1], e.gsensor.data[2],
                     e.gsensor.sensor_timestamp));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_FINGER_DOWN:
-                FingerDown?.Invoke(ToFingerArgs(ref e));
+                events.FingerDown?.Invoke(ToFingerArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_FINGER_UP:
-                FingerUp?.Invoke(ToFingerArgs(ref e));
+                events.FingerUp?.Invoke(ToFingerArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_FINGER_MOTION:
-                FingerMotion?.Invoke(ToFingerArgs(ref e));
+                events.FingerMotion?.Invoke(ToFingerArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_FINGER_CANCELED:
-                FingerCanceled?.Invoke(ToFingerArgs(ref e));
+                events.FingerCanceled?.Invoke(ToFingerArgs(ref e));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PINCH_BEGIN:
-                PinchBegin?.Invoke(new PinchFingerEventArgs(e.pinch.scale, e.pinch.windowID.Value));
+                events.PinchBegin?.Invoke(new PinchFingerEventArgs(e.pinch.scale, e.pinch.windowID.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PINCH_UPDATE:
-                PinchUpdate?.Invoke(new PinchFingerEventArgs(e.pinch.scale, e.pinch.windowID.Value));
+                events.PinchUpdate?.Invoke(new PinchFingerEventArgs(e.pinch.scale, e.pinch.windowID.Value));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PINCH_END:
-                PinchEnd?.Invoke(new PinchFingerEventArgs(e.pinch.scale, e.pinch.windowID.Value));
+                events.PinchEnd?.Invoke(new PinchFingerEventArgs(e.pinch.scale, e.pinch.windowID.Value));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_PEN_PROXIMITY_IN:
-                PenProximityIn?.Invoke(new PenProximityEventArgs(e.pproximity.windowID.Value, e.pproximity.which, (PenInput)e.pproximity.pen_state, (PenDeviceType)e.pproximity.device_type));
+                events.PenProximityIn?.Invoke(new PenProximityEventArgs(e.pproximity.windowID.Value, e.pproximity.which, (PenInput)e.pproximity.pen_state, (PenDeviceType)e.pproximity.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_PROXIMITY_OUT:
-                PenProximityOut?.Invoke(new PenProximityEventArgs(e.pproximity.windowID.Value, e.pproximity.which, (PenInput)e.pproximity.pen_state, (PenDeviceType)e.pproximity.device_type));
+                events.PenProximityOut?.Invoke(new PenProximityEventArgs(e.pproximity.windowID.Value, e.pproximity.which, (PenInput)e.pproximity.pen_state, (PenDeviceType)e.pproximity.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_DOWN:
-                PenDown?.Invoke(new PenTouchEventArgs(e.ptouch.windowID.Value, e.ptouch.which, e.ptouch.x, e.ptouch.y, e.ptouch.eraser != 0, e.ptouch.down != 0, (PenInput)e.ptouch.pen_state, (PenDeviceType)e.ptouch.device_type));
+                events.PenDown?.Invoke(new PenTouchEventArgs(e.ptouch.windowID.Value, e.ptouch.which, e.ptouch.x, e.ptouch.y, e.ptouch.eraser != 0, e.ptouch.down != 0, (PenInput)e.ptouch.pen_state, (PenDeviceType)e.ptouch.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_UP:
-                PenUp?.Invoke(new PenTouchEventArgs(e.ptouch.windowID.Value, e.ptouch.which, e.ptouch.x, e.ptouch.y, e.ptouch.eraser != 0, e.ptouch.down != 0, (PenInput)e.ptouch.pen_state, (PenDeviceType)e.ptouch.device_type));
+                events.PenUp?.Invoke(new PenTouchEventArgs(e.ptouch.windowID.Value, e.ptouch.which, e.ptouch.x, e.ptouch.y, e.ptouch.eraser != 0, e.ptouch.down != 0, (PenInput)e.ptouch.pen_state, (PenDeviceType)e.ptouch.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_MOTION:
-                PenMotion?.Invoke(new PenMotionEventArgs(e.pmotion.windowID.Value, e.pmotion.which, e.pmotion.x, e.pmotion.y, (PenInput)e.pmotion.pen_state, (PenDeviceType)e.pmotion.device_type));
+                events.PenMotion?.Invoke(new PenMotionEventArgs(e.pmotion.windowID.Value, e.pmotion.which, e.pmotion.x, e.pmotion.y, (PenInput)e.pmotion.pen_state, (PenDeviceType)e.pmotion.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_BUTTON_DOWN:
-                PenButtonDown?.Invoke(new PenButtonEventArgs(e.pbutton.windowID.Value, e.pbutton.which, e.pbutton.x, e.pbutton.y, e.pbutton.button, e.pbutton.down != 0, (PenInput)e.pbutton.pen_state, (PenDeviceType)e.pbutton.device_type));
+                events.PenButtonDown?.Invoke(new PenButtonEventArgs(e.pbutton.windowID.Value, e.pbutton.which, e.pbutton.x, e.pbutton.y, e.pbutton.button, e.pbutton.down != 0, (PenInput)e.pbutton.pen_state, (PenDeviceType)e.pbutton.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_BUTTON_UP:
-                PenButtonUp?.Invoke(new PenButtonEventArgs(e.pbutton.windowID.Value, e.pbutton.which, e.pbutton.x, e.pbutton.y, e.pbutton.button, e.pbutton.down != 0, (PenInput)e.pbutton.pen_state, (PenDeviceType)e.pbutton.device_type));
+                events.PenButtonUp?.Invoke(new PenButtonEventArgs(e.pbutton.windowID.Value, e.pbutton.which, e.pbutton.x, e.pbutton.y, e.pbutton.button, e.pbutton.down != 0, (PenInput)e.pbutton.pen_state, (PenDeviceType)e.pbutton.device_type));
                 break;
             case Native.SDL_EventType.SDL_EVENT_PEN_AXIS:
-                PenAxisMotion?.Invoke(new PenAxisEventArgs(e.paxis.windowID.Value, e.paxis.which, e.paxis.x, e.paxis.y, (PenAxis)e.paxis.axis, e.paxis.value, (PenInput)e.paxis.pen_state, (PenDeviceType)e.paxis.device_type));
+                events.PenAxisMotion?.Invoke(new PenAxisEventArgs(e.paxis.windowID.Value, e.paxis.which, e.paxis.x, e.paxis.y, (PenAxis)e.paxis.axis, e.paxis.value, (PenInput)e.paxis.pen_state, (PenDeviceType)e.paxis.device_type));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_DROP_FILE:
@@ -764,33 +898,33 @@ public sealed unsafe class Application : IDisposable
             case Native.SDL_EventType.SDL_EVENT_DROP_BEGIN:
             case Native.SDL_EventType.SDL_EVENT_DROP_COMPLETE:
             case Native.SDL_EventType.SDL_EVENT_DROP_POSITION:
-                Drop?.Invoke(new DropEventArgs(
+                events.Drop?.Invoke(new DropEventArgs(
                     (EventType)e.type, e.drop.windowID.Value, e.drop.x, e.drop.y,
                     Marshal.PtrToStringUTF8((nint)e.drop.source),
                     Marshal.PtrToStringUTF8((nint)e.drop.data)));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_CLIPBOARD_UPDATE:
-                ClipboardUpdate?.Invoke(new ClipboardEventArgs(
+                events.ClipboardUpdate?.Invoke(new ClipboardEventArgs(
                     e.clipboard.owner != 0,
                     ReadStringArray(e.clipboard.mime_types, e.clipboard.num_mime_types)));
                 break;
 
             case Native.SDL_EventType.SDL_EVENT_SENSOR_UPDATE:
-                SensorUpdate?.Invoke(ToSensorArgs(ref e));
+                events.SensorUpdate?.Invoke(ToSensorArgs(ref e));
                 break;
 
             case >= Native.SDL_EventType.SDL_EVENT_AUDIO_DEVICE_ADDED and <= Native.SDL_EventType.SDL_EVENT_AUDIO_DEVICE_FORMAT_CHANGED:
-                AudioDeviceEvent?.Invoke(new AudioDeviceEventArgs(
+                events.AudioDeviceEvent?.Invoke(new AudioDeviceEventArgs(
                     (EventType)e.type, e.adevice.which.Value, e.adevice.recording != 0));
                 break;
 
             case >= Native.SDL_EventType.SDL_EVENT_CAMERA_DEVICE_ADDED and <= Native.SDL_EventType.SDL_EVENT_CAMERA_DEVICE_DENIED:
-                CameraDeviceEvent?.Invoke(new CameraDeviceEventArgs((EventType)e.type, e.cdevice.which.Value));
+                events.CameraDeviceEvent?.Invoke(new CameraDeviceEventArgs((EventType)e.type, e.cdevice.which.Value));
                 break;
 
             case >= Native.SDL_EventType.SDL_EVENT_RENDER_TARGETS_RESET and <= Native.SDL_EventType.SDL_EVENT_RENDER_DEVICE_LOST:
-                RenderEvent?.Invoke(new RenderEventArgs((EventType)e.type, e.render.windowID.Value));
+                events.RenderEvent?.Invoke(new RenderEventArgs((EventType)e.type, e.render.windowID.Value));
                 break;
         }
     }
@@ -803,7 +937,7 @@ public sealed unsafe class Application : IDisposable
 
     private static SensorEventArgs ToSensorArgs(ref Native.SDL_Event e)
     {
-        var data = new float[6];
+        SensorData data = default;
         for (var i = 0; i < 6; i++)
         {
             data[i] = e.sensor.data[i];
@@ -866,93 +1000,58 @@ public sealed unsafe class Application : IDisposable
         CallbackErrors.EnsureOutsideCallback();
         if (Volatile.Read(ref _pendingOperations) != 0) throw new InvalidOperationException("Complete or dispose outstanding SDL operations first.");
         NativeLifetime.CheckSessionShutdown(this);
-        SDL_SetEventFilter(null, null);
-        if (_eventFilterHandle.IsAllocated) _eventFilterHandle.Free();
-        _eventFilterHandle = default;
+
+        CallbackHandle previousFilter;
+        lock (FilterSync)
+        {
+            SDL_SetEventFilter(null, null);
+            previousFilter = _eventFilterHandle;
+            _eventFilterHandle = default;
+        }
+        previousFilter.Free();
+
         RawEventHandler[] watches;
         lock (WatchHandles) watches = WatchHandles.Keys.ToArray();
         foreach (var watch in watches) RemoveEventWatch(watch);
+
         SdlLog.SetOutputFunction(null);
         SdlAssert.SetAssertionHandler(null);
         Mouse.SetRelativeTransform(null);
         Keyboard.ReleaseNames();
+        if ((WasInit(InitFlags.Video) & InitFlags.Video) != 0)
+            Native.Clipboard.SDL_ClearClipboardData();
+
         SDL_Quit();
         NativeLifetime.EndSession(this);
-        RawEventFilter = null;
-        Quit = null;
-        KeyDown = null;
-        KeyUp = null;
-        TextInput = null;
-        MouseMotion = null;
-        MouseButtonDown = null;
-        MouseButtonUp = null;
-        MouseWheel = null;
-        Window = null;
-        UserEvent = null;
-        Display = null;
-        KeyboardAdded = null;
-        KeyboardRemoved = null;
-        MouseAdded = null;
-        MouseRemoved = null;
-        TextEditing = null;
-        TextEditingCandidates = null;
-        JoystickAxisMotion = null;
-        JoystickBallMotion = null;
-        JoystickHatMotion = null;
-        JoystickButtonDown = null;
-        JoystickButtonUp = null;
-        JoystickAdded = null;
-        JoystickRemoved = null;
-        JoystickUpdateComplete = null;
-        JoystickBatteryUpdated = null;
-        GamepadAxisMotion = null;
-        GamepadButtonDown = null;
-        GamepadButtonUp = null;
-        GamepadAdded = null;
-        GamepadRemoved = null;
-        GamepadRemapped = null;
-        GamepadUpdateComplete = null;
-        GamepadSteamHandleUpdated = null;
-        GamepadTouchpadDown = null;
-        GamepadTouchpadMotion = null;
-        GamepadTouchpadUp = null;
-        GamepadSensorUpdate = null;
-        FingerDown = null;
-        FingerUp = null;
-        FingerMotion = null;
-        FingerCanceled = null;
-        PinchBegin = null;
-        PinchUpdate = null;
-        PinchEnd = null;
-        PenProximityIn = null;
-        PenProximityOut = null;
-        PenDown = null;
-        PenUp = null;
-        PenMotion = null;
-        PenButtonDown = null;
-        PenButtonUp = null;
-        PenAxisMotion = null;
-        Drop = null;
-        ClipboardUpdate = null;
-        SensorUpdate = null;
-        AudioDeviceEvent = null;
-        CameraDeviceEvent = null;
-        RenderEvent = null;
+        _events = new();
         _disposed = true;
         lock (SessionGate) _current = null;
     }
+
     /// <summary>Reads a batch from the event queue and invokes a callback for each event while its native data is valid. Returns the number read. Set remove to false to peek.</summary>
     public static int ReadEvents(RawEventHandler callback, int maximumCount = 64, bool remove = true, EventType minimum = 0, EventType maximum = (EventType)0xFFFF)
     {
         ArgumentNullException.ThrowIfNull(callback);
         ArgumentOutOfRangeException.ThrowIfNegative(maximumCount);
-        var events = new Native.SDL_Event[maximumCount];
-        fixed (Native.SDL_Event* data = events)
+        if (maximumCount == 0) return 0;
+
+        Native.SDL_Event[]? rented = null;
+        Span<Native.SDL_Event> events = maximumCount <= 64
+            ? stackalloc Native.SDL_Event[maximumCount]
+            : (rented = ArrayPool<Native.SDL_Event>.Shared.Rent(maximumCount)).AsSpan(0, maximumCount);
+        try
         {
-            var count = SDL_PeepEvents(data, maximumCount, remove ? Native.SDL_EventAction.SDL_GETEVENT : Native.SDL_EventAction.SDL_PEEKEVENT, (uint)minimum, (uint)maximum);
-            if (count < 0) throw new SdlException();
-            for (var i = 0; i < count; i++) callback(new RawEvent((EventType)data[i].type, (nint)(data + i)));
-            return count;
+            fixed (Native.SDL_Event* data = events)
+            {
+                var count = SDL_PeepEvents(data, maximumCount, remove ? Native.SDL_EventAction.SDL_GETEVENT : Native.SDL_EventAction.SDL_PEEKEVENT, (uint)minimum, (uint)maximum);
+                if (count < 0) throw new SdlException();
+                for (var i = 0; i < count; i++) callback(new RawEvent((EventType)data[i].type, (nint)(data + i)));
+                return count;
+            }
+        }
+        finally
+        {
+            if (rented is not null) ArrayPool<Native.SDL_Event>.Shared.Return(rented);
         }
     }
 }

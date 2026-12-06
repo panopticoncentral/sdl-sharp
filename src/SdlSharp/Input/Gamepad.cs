@@ -1,4 +1,5 @@
 // src/SdlSharp/Input/Gamepad.cs
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using SdlSharp.Graphics;
@@ -10,7 +11,7 @@ namespace SdlSharp.Input;
 /// <summary>
 /// Managed wrapper for an SDL gamepad device.
 /// </summary>
-public sealed unsafe class Gamepad : IDisposable
+public sealed unsafe class Gamepad : IDisposable, IEquatable<Gamepad>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -256,8 +257,10 @@ public sealed unsafe class Gamepad : IDisposable
     /// <summary>Sends a device-specific effect packet.</summary>
     public void SendEffect(ReadOnlySpan<byte> data)
     {
+        var handle = Handle;
+        if (data.IsEmpty) return;
         fixed (byte* p = data)
-            Check(SDL_SendGamepadEffect(Handle, p, data.Length));
+            Check(SDL_SendGamepadEffect(handle, p, data.Length));
     }
 
     /// <summary>Enables or disables gamepad event polling delivery.</summary>
@@ -273,7 +276,8 @@ public sealed unsafe class Gamepad : IDisposable
     /// <returns>True if a new mapping was added, false if an existing one was updated.</returns>
     public static bool AddMapping(string mapping)
     {
-        var result = SDL_AddGamepadMapping(ToUtf8(mapping));
+        using var utf8 = Utf8Scratch.Require(mapping, stackalloc byte[256], nameof(mapping));
+        var result = SDL_AddGamepadMapping(utf8.Span);
         if (result < 0) throw new SdlException();
         return result == 1;
     }
@@ -282,7 +286,8 @@ public sealed unsafe class Gamepad : IDisposable
     /// <returns>The number of mappings added.</returns>
     public static int AddMappingsFromFile(string path)
     {
-        var result = SDL_AddGamepadMappingsFromFile(ToUtf8(path));
+        using var utf8 = Utf8Scratch.Require(path, stackalloc byte[256], nameof(path));
+        var result = SDL_AddGamepadMappingsFromFile(utf8.Span);
         if (result < 0) throw new SdlException();
         return result;
     }
@@ -325,34 +330,54 @@ public sealed unsafe class Gamepad : IDisposable
     public bool HasButton(GamepadButton button) => SDL_GamepadHasButton(Handle, (Native.SDL_GamepadButton)button);
 
     /// <summary>Parses an axis from its mapping-string name, or Invalid.</summary>
-    public static GamepadAxis GetAxisFromString(string name) =>
-        (GamepadAxis)SDL_GetGamepadAxisFromString(ToUtf8(name));
+    public static GamepadAxis GetAxisFromString(string name)
+    {
+        using var utf8 = Utf8Scratch.Require(name, stackalloc byte[64], nameof(name));
+        return (GamepadAxis)SDL_GetGamepadAxisFromString(utf8.Span);
+    }
 
     /// <summary>Gets the mapping-string name for an axis, or null.</summary>
     public static string? GetStringForAxis(GamepadAxis axis) =>
         Marshal.PtrToStringUTF8((nint)SDL_GetGamepadStringForAxis((Native.SDL_GamepadAxis)axis));
 
     /// <summary>Parses a button from its mapping-string name, or Invalid.</summary>
-    public static GamepadButton GetButtonFromString(string name) =>
-        (GamepadButton)SDL_GetGamepadButtonFromString(ToUtf8(name));
+    public static GamepadButton GetButtonFromString(string name)
+    {
+        using var utf8 = Utf8Scratch.Require(name, stackalloc byte[64], nameof(name));
+        return (GamepadButton)SDL_GetGamepadButtonFromString(utf8.Span);
+    }
 
     /// <summary>Gets the mapping-string name for a button, or null.</summary>
     public static string? GetStringForButton(GamepadButton button) =>
         Marshal.PtrToStringUTF8((nint)SDL_GetGamepadStringForButton((Native.SDL_GamepadButton)button));
 
     /// <summary>Parses a gamepad type from its string name, or Unknown.</summary>
-    public static GamepadType GetTypeFromString(string name) =>
-        (GamepadType)SDL_GetGamepadTypeFromString(ToUtf8(name));
+    public static GamepadType GetTypeFromString(string name)
+    {
+        using var utf8 = Utf8Scratch.Require(name, stackalloc byte[64], nameof(name));
+        return (GamepadType)SDL_GetGamepadTypeFromString(utf8.Span);
+    }
 
     /// <summary>Gets the string name for a gamepad type, or null. Owned by SDL — not freed.</summary>
     public static string? GetStringForType(GamepadType type) =>
         Marshal.PtrToStringUTF8((nint)SDL_GetGamepadStringForType((Native.SDL_GamepadType)type));
 
     /// <summary>Gets the number of touchpads on this gamepad.</summary>
-    public int NumTouchpads => SDL_GetNumGamepadTouchpads(Handle);
+    public int NumTouchpads
+    {
+        get
+        {
+            var result = SDL_GetNumGamepadTouchpads(Handle);
+            return result < 0 ? throw new SdlException() : result;
+        }
+    }
 
     /// <summary>Gets the number of simultaneous fingers a touchpad supports.</summary>
-    public int GetNumTouchpadFingers(int touchpad) => SDL_GetNumGamepadTouchpadFingers(Handle, touchpad);
+    public int GetNumTouchpadFingers(int touchpad)
+    {
+        var result = SDL_GetNumGamepadTouchpadFingers(Handle, touchpad);
+        return result < 0 ? throw new SdlException() : result;
+    }
 
     /// <summary>Gets the state of a finger on a touchpad.</summary>
     public void GetTouchpadFinger(int touchpad, int finger, out bool down, out float x, out float y, out float pressure)
@@ -382,27 +407,38 @@ public sealed unsafe class Gamepad : IDisposable
     /// <summary>Reads the current sensor state into the given buffer.</summary>
     public void GetSensorData(SensorType type, Span<float> data)
     {
+        var handle = Handle;
+        if (data.IsEmpty) return;
         fixed (float* p = data)
-            Check(SDL_GetGamepadSensorData(Handle, (Native.SDL_SensorType)type, p, data.Length));
+            Check(SDL_GetGamepadSensorData(handle, (Native.SDL_SensorType)type, p, data.Length));
     }
 
     private static uint ToMilliseconds(TimeSpan duration) =>
         (uint)Math.Clamp(duration.TotalMilliseconds, 0, uint.MaxValue);
 
     private int _dependentCount;
-    private readonly Stack<IDisposable> _dependentLeases = new();
     internal void ValidateDependentOwner() { _ = Handle; if (!_ownsHandle) throw new ArgumentException("Pass the original owning SDL wrapper; borrowed aliases cannot retain native lifetime."); }
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    internal void RetainDependent() { ValidateDependentOwner(); _dependentLeases.Push(Lifetime.Retain()); _dependentCount++; }
-    internal void ReleaseDependent() { _dependentLeases.Pop().Dispose(); _dependentCount--; }
+    internal void RetainDependent() { ValidateDependentOwner(); Lifetime.AddLease(); Interlocked.Increment(ref _dependentCount); }
+    internal void ReleaseDependent() { Interlocked.Decrement(ref _dependentCount); Lifetime.RemoveLease(); }
+
+    /// <inheritdoc/>
+    public bool Equals(Gamepad? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Gamepad other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two gamepad wrappers by underlying native identity.</summary>
+    public static bool operator ==(Gamepad? left, Gamepad? right) => Equals(left, right);
+    /// <summary>Compares two gamepad wrappers by underlying native identity.</summary>
+    public static bool operator !=(Gamepad? left, Gamepad? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_dependentCount != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
+        if (Volatile.Read(ref _dependentCount) != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
         if (_ownsHandle && _handle != null)
         {
-            if (_joystickLifetime is { IsAlive: true }) _joystickLifetime.EnsureCanDestroy();
+            if (_joystickLifetime is { IsAlive: true, IsLastOwner: true }) _joystickLifetime.EnsureCanDestroy();
             Lifetime.Release(() =>
             {
                 SDL_CloseGamepad(_handle);

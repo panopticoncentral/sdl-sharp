@@ -19,7 +19,7 @@ public delegate void AudioPostmixCallback(in AudioSpec spec, Span<float> buffer)
 /// <summary>
 /// Represents an opened SDL audio device (logical device).
 /// </summary>
-public sealed unsafe class AudioDevice : IDisposable
+public sealed unsafe class AudioDevice : IDisposable, IEquatable<AudioDevice>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -38,9 +38,24 @@ public sealed unsafe class AudioDevice : IDisposable
 
     private Native.SDL_AudioDeviceID _id;
 
-    private CallbackHandle _postmixHandle;
-
     private sealed record PostmixHolder(AudioPostmixCallback Callback);
+
+    private sealed class PostmixSlot
+    {
+        internal readonly Lock Sync = new();
+        internal CallbackHandle Handle;
+
+        internal void Free()
+        {
+            CallbackHandle handle;
+            lock (Sync)
+            {
+                handle = Handle;
+                Handle = default;
+            }
+            handle.Free();
+        }
+    }
 
     internal AudioDevice(Native.SDL_AudioDeviceID id, bool ownsHandle = true, NativeLifetime? parent = null)
     {
@@ -50,28 +65,15 @@ public sealed unsafe class AudioDevice : IDisposable
         _viewParent = ownsHandle ? null : parent;
     }
 
-    /// <summary>
-    /// Opens the default playback device with optional format hint.
-    /// </summary>
-    /// <param name="spec">Desired audio format, or null for system default.</param>
-    /// <returns>A new audio device.</returns>
+    /// <summary>Opens the default playback device with optional format hint.</summary>
     public static AudioDevice OpenPlayback(AudioSpec? spec = null) =>
         Open(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, spec);
 
-    /// <summary>
-    /// Opens the default recording device with optional format hint.
-    /// </summary>
-    /// <param name="spec">Desired audio format, or null for system default.</param>
-    /// <returns>A new audio device.</returns>
+    /// <summary>Opens the default recording device with optional format hint.</summary>
     public static AudioDevice OpenRecording(AudioSpec? spec = null) =>
         Open(SDL_AUDIO_DEVICE_DEFAULT_RECORDING, spec);
 
-    /// <summary>
-    /// Opens a specific audio device.
-    /// </summary>
-    /// <param name="deviceId">The device ID to open (physical or logical).</param>
-    /// <param name="spec">Desired audio format, or null for system default.</param>
-    /// <returns>A new audio device.</returns>
+    /// <summary>Opens a specific audio device.</summary>
     public static AudioDevice Open(uint deviceId, AudioSpec? spec = null) =>
         Open(new Native.SDL_AudioDeviceID(deviceId), spec);
 
@@ -81,12 +83,7 @@ public sealed unsafe class AudioDevice : IDisposable
         Native.SDL_AudioSpec* specPtr = null;
         if (spec is { } s)
         {
-            nativeSpec = new Native.SDL_AudioSpec
-            {
-                format = (Native.SDL_AudioFormat)s.Format,
-                channels = s.Channels,
-                freq = s.Frequency
-            };
+            nativeSpec = s.ToNative();
             specPtr = &nativeSpec;
         }
 
@@ -95,40 +92,24 @@ public sealed unsafe class AudioDevice : IDisposable
         return new AudioDevice(id);
     }
 
-    /// <summary>
-    /// Gets the names and IDs of currently connected playback devices.
-    /// </summary>
+    /// <summary>Gets the names and IDs of currently connected playback devices.</summary>
     /// <exception cref="SdlException">The device list could not be retrieved (an empty array is the no-devices result).</exception>
     public static (uint Id, string? Name)[] GetPlaybackDevices()
     {
         var ids = SDL_GetAudioPlaybackDevices(out var count);
         if (ids == null) throw new SdlException();
-        try
-        {
-            return GetDeviceInfos(ids, count);
-        }
-        finally
-        {
-            SDL_free(ids);
-        }
+        try { return GetDeviceInfos(ids, count); }
+        finally { SDL_free(ids); }
     }
 
-    /// <summary>
-    /// Gets the names and IDs of currently connected recording devices.
-    /// </summary>
+    /// <summary>Gets the names and IDs of currently connected recording devices.</summary>
     /// <exception cref="SdlException">The device list could not be retrieved (an empty array is the no-devices result).</exception>
     public static (uint Id, string? Name)[] GetRecordingDevices()
     {
         var ids = SDL_GetAudioRecordingDevices(out var count);
         if (ids == null) throw new SdlException();
-        try
-        {
-            return GetDeviceInfos(ids, count);
-        }
-        finally
-        {
-            SDL_free(ids);
-        }
+        try { return GetDeviceInfos(ids, count); }
+        finally { SDL_free(ids); }
     }
 
     private static (uint Id, string? Name)[] GetDeviceInfos(Native.SDL_AudioDeviceID* ids, int count)
@@ -142,109 +123,90 @@ public sealed unsafe class AudioDevice : IDisposable
         return result;
     }
 
-    /// <summary>
-    /// Gets the number of built-in audio drivers.
-    /// </summary>
+    /// <summary>Gets the number of built-in audio drivers.</summary>
     public static int NumAudioDrivers => SDL_GetNumAudioDrivers();
 
-    /// <summary>
-    /// Gets the name of a built-in audio driver.
-    /// </summary>
-    /// <param name="index">The index of the audio driver.</param>
+    /// <summary>Gets the name of a built-in audio driver.</summary>
     public static string? GetAudioDriver(int index) =>
         Marshal.PtrToStringUTF8((nint)SDL_GetAudioDriver(index));
 
-    /// <summary>
-    /// Gets the name of the currently initialized audio driver.
-    /// </summary>
+    /// <summary>Gets the name of the currently initialized audio driver.</summary>
     public static string? CurrentAudioDriver =>
         Marshal.PtrToStringUTF8((nint)SDL_GetCurrentAudioDriver());
 
-    /// <summary>
-    /// Gets the current audio format of this device.
-    /// </summary>
-    /// <param name="sampleFrames">Receives the device buffer size in sample frames, if not null.</param>
-    /// <returns>The current audio spec of this device.</returns>
+    /// <summary>Gets the current audio format of this device.</summary>
     public AudioSpec GetFormat(out int sampleFrames)
     {
         Native.SDL_AudioSpec spec;
         int frames;
         Check(SDL_GetAudioDeviceFormat(Id, &spec, &frames));
         sampleFrames = frames;
-        return new AudioSpec((AudioFormat)spec.format, spec.channels, spec.freq);
+        return AudioSpec.FromNative(spec);
     }
 
-    /// <summary>
-    /// Pauses audio playback on this device.
-    /// </summary>
+    /// <summary>Pauses audio playback on this device.</summary>
     public void Pause() => Check(SDL_PauseAudioDevice(Id));
 
-    /// <summary>
-    /// Resumes audio playback on this device.
-    /// </summary>
+    /// <summary>Resumes audio playback on this device.</summary>
     public void Resume() => Check(SDL_ResumeAudioDevice(Id));
 
-    /// <summary>
-    /// Gets whether this device is currently paused.
-    /// </summary>
+    /// <summary>Gets whether this device is currently paused.</summary>
     public bool IsPaused => SDL_AudioDevicePaused(Id);
 
-    /// <summary>
-    /// Gets or sets the gain (volume) of this device.
-    /// 1.0 is no change, 0.0 is silence.
-    /// </summary>
+    /// <summary>Gets or sets the gain (volume) of this device. 1.0 is no change, 0.0 is silence.</summary>
     public float Gain
     {
-        get => SDL_GetAudioDeviceGain(Id);
+        get
+        {
+            var gain = SDL_GetAudioDeviceGain(Id);
+            return gain < 0f ? throw new SdlException() : gain;
+        }
         set => Check(SDL_SetAudioDeviceGain(Id, value));
     }
 
-    /// <summary>
-    /// Binds an audio stream to this device.
-    /// </summary>
-    /// <param name="stream">The audio stream to bind.</param>
-    public void Bind(AudioStream stream) =>
-        Check(SDL_BindAudioStream(Id, stream.Handle));
-
-    /// <summary>
-    /// Binds one or more audio streams to this device in a single call.
-    /// </summary>
-    /// <param name="streams">The streams to bind.</param>
-    public void Bind(params AudioStream[] streams)
+    /// <summary>Binds an audio stream to this device.</summary>
+    public void Bind(AudioStream stream)
     {
-        if (streams.Length == 0) return;
+        ArgumentNullException.ThrowIfNull(stream);
+        Check(SDL_BindAudioStream(Id, stream.Handle));
+    }
+
+    /// <summary>Binds one or more audio streams to this device in a single call.</summary>
+    public void Bind(params ReadOnlySpan<AudioStream> streams)
+    {
+        var id = Id;
+        if (streams.IsEmpty) return;
 
         Span<nint> addresses = streams.Length <= 64 ? stackalloc nint[streams.Length] : new nint[streams.Length];
         fixed (nint* rawPointers = addresses)
         {
-        var pointers = (Native.SDL_AudioStream**)rawPointers;
-        for (var i = 0; i < streams.Length; i++)
-        {
-            pointers[i] = streams[i].Handle;
-        }
+            var pointers = (Native.SDL_AudioStream**)rawPointers;
+            for (var i = 0; i < streams.Length; i++)
+            {
+                ArgumentNullException.ThrowIfNull(streams[i], nameof(streams));
+                pointers[i] = streams[i].Handle;
+            }
 
-        Check(SDL_BindAudioStreams(Id, pointers, streams.Length));
+            Check(SDL_BindAudioStreams(id, pointers, streams.Length));
         }
     }
 
-    /// <summary>
-    /// Unbinds one or more audio streams from whatever devices they are bound to.
-    /// </summary>
-    /// <param name="streams">The streams to unbind.</param>
-    public static void Unbind(params AudioStream[] streams)
+    /// <summary>Unbinds one or more audio streams from whatever devices they are bound to.</summary>
+    public static void Unbind(params ReadOnlySpan<AudioStream> streams)
     {
-        if (streams.Length == 0) return;
+        if (streams.IsEmpty) return;
 
         Span<nint> addresses = streams.Length <= 64 ? stackalloc nint[streams.Length] : new nint[streams.Length];
         fixed (nint* rawPointers = addresses)
         {
-        var pointers = (Native.SDL_AudioStream**)rawPointers;
-        for (var i = 0; i < streams.Length; i++)
-        {
-            pointers[i] = streams[i].Handle;
-        }
+            var pointers = (Native.SDL_AudioStream**)rawPointers;
+            for (var i = 0; i < streams.Length; i++)
+            {
+                ArgumentNullException.ThrowIfNull(streams[i], nameof(streams));
+                pointers[i] = streams[i].Handle;
+            }
 
-        SDL_UnbindAudioStreams(pointers, streams.Length);
+            SDL_UnbindAudioStreams(pointers, streams.Length);
         }
     }
 
@@ -254,25 +216,9 @@ public sealed unsafe class AudioDevice : IDisposable
     /// <summary>Gets whether this device is a playback device (<c>false</c> for a recording device).</summary>
     public bool IsPlayback => SDL_IsAudioDevicePlayback(Id);
 
-    /// <summary>
-    /// Gets this device's channel map, or <c>null</c> for the default order.
-    /// </summary>
-    /// <returns>The channel map array, or <c>null</c>.</returns>
-    public int[]? GetChannelMap()
-    {
-        var map = SDL_GetAudioDeviceChannelMap(Id, out var count);
-        if (map == null) return null;
-        try
-        {
-            var result = new int[count];
-            new ReadOnlySpan<int>(map, count).CopyTo(result);
-            return result;
-        }
-        finally
-        {
-            SDL_free(map);
-        }
-    }
+    /// <summary>Gets this device's channel map, or <c>null</c> for the default order.</summary>
+    public int[]? GetChannelMap() =>
+        AudioSpec.ReadChannelMap(SDL_GetAudioDeviceChannelMap(Id, out var count), count);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void PostmixCallback(void* userdata, Native.SDL_AudioSpec* spec, float* buffer, int buflen)
@@ -280,8 +226,8 @@ public sealed unsafe class AudioDevice : IDisposable
         try
         {
             using var callbackScope = CallbackErrors.Enter();
-            var holder = (PostmixHolder)CallbackHandle.FromIntPtr((nint)userdata).Target!;
-            var managedSpec = new AudioSpec((AudioFormat)spec->format, spec->channels, spec->freq);
+            if (CallbackHandle.FromIntPtr((nint)userdata).Target is not PostmixHolder holder) return;
+            var managedSpec = AudioSpec.FromNative(*spec);
             var samples = new Span<float>(buffer, buflen / sizeof(float));
             holder.Callback(in managedSpec, samples);
         }
@@ -302,61 +248,58 @@ public sealed unsafe class AudioDevice : IDisposable
     {
         CallbackErrors.EnsureOutsideCallback();
         var id = Id;
-        var previous = _postmixHandle;
+        var createdSlot = false;
+        var slot = Lifetime.GetOrCreateAttachment(() => { createdSlot = true; return new PostmixSlot(); });
+        if (createdSlot) Lifetime.AddCleanup(slot.Free);
 
-        if (callback == null)
+        CallbackHandle previous;
+        lock (slot.Sync)
         {
-            Check(SDL_SetAudioPostmixCallback(id, null, null));
-            _postmixHandle = default;
-        }
-        else
-        {
-            var newHandle = CallbackHandle.Alloc(new PostmixHolder(callback));
-            if (!SDL_SetAudioPostmixCallback(id, &PostmixCallback, (void*)CallbackHandle.ToIntPtr(newHandle)))
+            previous = slot.Handle;
+            if (callback == null)
             {
-                newHandle.Free();
-                throw new SdlException();
+                Check(SDL_SetAudioPostmixCallback(id, null, null));
+                slot.Handle = default;
             }
-
-            _postmixHandle = newHandle;
-
-            Lifetime.AddCleanup(newHandle.Free);
+            else
+            {
+                var next = CallbackHandle.Alloc(new PostmixHolder(callback));
+                if (!SDL_SetAudioPostmixCallback(id, &PostmixCallback, (void*)CallbackHandle.ToIntPtr(next)))
+                {
+                    next.Free();
+                    throw new SdlException();
+                }
+                slot.Handle = next;
+            }
         }
 
-        if (previous.IsAllocated)
-        {
-            previous.Free();
-        }
+        previous.Free();
     }
+
+    /// <inheritdoc/>
+    public bool Equals(AudioDevice? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is AudioDevice other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two audio device wrappers by underlying native identity.</summary>
+    public static bool operator ==(AudioDevice? left, AudioDevice? right) => Equals(left, right);
+    /// <summary>Compares two audio device wrappers by underlying native identity.</summary>
+    public static bool operator !=(AudioDevice? left, AudioDevice? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (!_ownsHandle && _id.Value != 0 && _postmixHandle.IsAllocated)
-        {
-            // This wrapper doesn't own the device, so the underlying device stays
-            // alive after this call. If we freed the CallbackHandle without clearing the
-            // native postmix callback first, SDL would keep invoking it on the audio
-            // thread with a dangling userdata pointer. Ignore the result — Dispose
-            // must not throw.
-            _ = SDL_SetAudioPostmixCallback(_id, null, null);
-        }
-
         if (_ownsHandle && _id.Value != 0)
         {
             Lifetime.Release(() =>
             {
-            // SDL_CloseAudioDevice stops any callbacks before returning, so it's
-            // safe to free the postmix CallbackHandle afterward in this branch.
-            SDL_CloseAudioDevice(_id);
+                // SDL_CloseAudioDevice stops callbacks before returning; Lifetime.Invalidate()
+                // then runs PostmixSlot.Free() cleanly.
+                SDL_CloseAudioDevice(_id);
             });
         }
 
         _id = default;
-
-        if (_postmixHandle.IsAllocated)
-        {
-            _postmixHandle.Free();
-        }
     }
 }

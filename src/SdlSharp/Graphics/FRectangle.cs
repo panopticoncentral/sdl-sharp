@@ -12,15 +12,15 @@ namespace SdlSharp.Graphics;
 public readonly record struct FRectangle(float X, float Y, float W, float H)
 {
     /// <summary>
-    /// Whether this rectangle has no area (width or height &lt; 0).
+    /// Whether this rectangle has no area (width or height &lt;= 0).
     /// </summary>
-    public bool IsEmpty => W < 0f || H < 0f;
+    public bool IsEmpty => W <= 0f || H <= 0f;
 
     /// <summary>
-    /// Whether the given point is inside this rectangle.
+    /// Whether the given point is inside this rectangle (half-open [X, X + W) x [Y, Y + H)).
     /// </summary>
     public bool Contains(FPoint p) =>
-        p.X >= X && p.X <= X + W && p.Y >= Y && p.Y <= Y + H;
+        p.X >= X && p.X < X + W && p.Y >= Y && p.Y < Y + H;
 
     /// <summary>
     /// Whether this rectangle is equal to another within the given epsilon.

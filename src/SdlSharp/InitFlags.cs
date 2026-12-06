@@ -6,6 +6,9 @@ namespace SdlSharp;
 [Flags]
 public enum InitFlags : uint
 {
+    /// <summary>No subsystems.</summary>
+    None = 0,
+
     /// <summary>Audio subsystem (implies Events).</summary>
     Audio = Native.SDL_InitFlags.SDL_INIT_AUDIO,
 

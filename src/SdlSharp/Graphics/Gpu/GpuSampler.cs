@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SdlSharp.Native;
 using static SdlSharp.Native.Gpu;
 
@@ -7,17 +8,13 @@ namespace SdlSharp.Graphics.Gpu;
 /// A managed wrapper around an SDL GPU sampler (SDL_GPUSampler).
 /// Samplers define how textures are filtered and addressed during sampling.
 /// </summary>
-public sealed unsafe class GpuSampler : IDisposable
+public sealed unsafe class GpuSampler : IDisposable, IEquatable<GpuSampler>
 {
     internal readonly NativeLifetime Lifetime;
-    private readonly GpuDevice _device;
-    private readonly Native.SDL_GPUDevice* _devicePointer;
-    private Native.SDL_GPUDevice* DeviceHandle { get { _device.Lifetime.Check(); return _devicePointer; } }
-    internal GpuDevice Device => _device;
+    internal readonly NativeLifetime DeviceLifetime;
+    private readonly SDL_GPUDevice* _devicePointer;
+    private SDL_GPUDevice* DeviceHandle { get { DeviceLifetime.Check(); return _devicePointer; } }
 
-    /// <summary>
-    /// The underlying native SDL_GPUSampler pointer.
-    /// </summary>
     internal SDL_GPUSampler* Handle
     {
         get
@@ -32,20 +29,32 @@ public sealed unsafe class GpuSampler : IDisposable
 
     internal GpuSampler(GpuDevice device, SDL_GPUSampler* handle)
     {
-        _device = new GpuDevice(device.Handle, ownsHandle: false);
+        DeviceLifetime = device.Lifetime;
         _devicePointer = device.Handle;
         _handle = handle;
-        Lifetime = NativeLifetime.Get(typeof(GpuSampler), (nint)handle, true, parent: device.Lifetime);
+        Lifetime = NativeLifetime.Get(typeof(GpuSampler), (nint)handle, true, parent: DeviceLifetime);
+        DeviceLifetime.AddLease();
+        Lifetime.AddCleanup(DeviceLifetime.RemoveLease);
     }
+
+    /// <inheritdoc/>
+    public bool Equals(GpuSampler? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is GpuSampler other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two GPU sampler wrappers by underlying native identity.</summary>
+    public static bool operator ==(GpuSampler? left, GpuSampler? right) => Equals(left, right);
+    /// <summary>Compares two GPU sampler wrappers by underlying native identity.</summary>
+    public static bool operator !=(GpuSampler? left, GpuSampler? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_handle != null && _device.Lifetime.IsAlive)
+        if (_handle != null && DeviceLifetime.IsAlive)
         {
-            Lifetime.Release(() => { SDL_ReleaseGPUSampler(DeviceHandle, _handle); });
+            Lifetime.Release(() => SDL_ReleaseGPUSampler(DeviceHandle, _handle));
         }
         _handle = null;
-        _device.Dispose();
     }
 }

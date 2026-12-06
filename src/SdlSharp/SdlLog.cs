@@ -11,7 +11,7 @@ namespace SdlSharp;
 /// </summary>
 public static unsafe class SdlLog
 {
-    // CallbackHandle to prevent the managed delegate from being collected while the native callback is active.
+    private static readonly Lock CallbackSync = new();
     private static CallbackHandle _callbackHandle;
 
     /// <summary>
@@ -46,8 +46,11 @@ public static unsafe class SdlLog
     /// </summary>
     /// <param name="priority">The priority level to set the prefix for.</param>
     /// <param name="prefix">The prefix string, or null to reset to default.</param>
-    public static void SetPriorityPrefix(LogPriority priority, string? prefix) =>
-        Check(SDL_SetLogPriorityPrefix((Native.SDL_LogPriority)priority, ToUtf8(prefix)));
+    public static void SetPriorityPrefix(LogPriority priority, string? prefix)
+    {
+        using var utf8 = Utf8Scratch.Optional(prefix, stackalloc byte[128], nameof(prefix));
+        Check(SDL_SetLogPriorityPrefix((Native.SDL_LogPriority)priority, utf8.Span));
+    }
 
     /// <summary>
     /// Sets a managed callback to receive all SDL log output.
@@ -56,13 +59,21 @@ public static unsafe class SdlLog
     public static void SetOutputFunction(Action<LogCategory, LogPriority, string?>? callback)
     {
         CallbackErrors.EnsureOutsideCallback();
-        var previous = _callbackHandle;
-        _callbackHandle = callback == null ? default : CallbackHandle.Alloc(callback);
-        if (callback == null)
+        CallbackHandle previous;
+        lock (CallbackSync)
         {
-            SDL_SetLogOutputFunction(SDL_GetDefaultLogOutputFunction(), null);
+            previous = _callbackHandle;
+            var next = callback == null ? default : CallbackHandle.Alloc(callback);
+            if (callback == null)
+            {
+                SDL_SetLogOutputFunction(SDL_GetDefaultLogOutputFunction(), null);
+            }
+            else
+            {
+                SDL_SetLogOutputFunction(&NativeLogCallback, (void*)(nint)next);
+            }
+            _callbackHandle = next;
         }
-        else SDL_SetLogOutputFunction(&NativeLogCallback, (void*)(nint)_callbackHandle);
         previous.Free();
     }
 

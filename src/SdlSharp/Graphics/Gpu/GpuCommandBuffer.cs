@@ -11,119 +11,165 @@ namespace SdlSharp.Graphics.Gpu;
 public sealed unsafe class GpuCommandBuffer : IDisposable
 {
     private readonly GpuDevice _device;
-    private readonly Native.SDL_GPUDevice* _devicePointer;
-    private Native.SDL_GPUDevice* DeviceHandle { get { _device.Lifetime.Check(); return _devicePointer; } }
     internal readonly NativeLifetime Lifetime;
-    private readonly IDisposable _deviceLease;
-    private readonly Dictionary<NativeLifetime, IDisposable> _resources = [];
-    private readonly Dictionary<object, IDisposable> _dependencies = [];
+    private HashSet<NativeLifetime>? _resources;
+    private Dictionary<object, IDisposable>? _dependencies;
+    private List<NativeLifetime>? _swapchainWindows;
     private object? _activePass;
+    private bool _hasSwapchain;
+
     internal void CheckDevice(GpuDevice device)
     {
+        ArgumentNullException.ThrowIfNull(device);
         _ = Handle;
         device.Lifetime.Check();
         if (!ReferenceEquals(device.Lifetime, _device.Lifetime)) throw new ArgumentException("The command buffer belongs to a different GPU device.", nameof(device));
     }
-    internal void RetainResource(NativeLifetime resource, NativeLifetime device)
+
+    internal void RetainResource(NativeLifetime resource, NativeLifetime deviceLifetime)
     {
         _ = Handle;
-        if (!ReferenceEquals(device, _device.Lifetime)) throw new ArgumentException("GPU resources must belong to this command buffer's device.");
-        if (!_resources.ContainsKey(resource)) _resources[resource] = resource.Retain();
+        if (!ReferenceEquals(deviceLifetime, _device.Lifetime)) throw new ArgumentException("GPU resources must belong to this command buffer's device.");
+        _resources ??= [];
+        if (_resources.Add(resource)) resource.AddLease();
     }
+
     internal void RetainDependency(object key, Func<IDisposable> retain)
     {
         _ = Handle;
+        _dependencies ??= [];
         if (!_dependencies.ContainsKey(key)) _dependencies[key] = retain();
     }
-    private bool _hasSwapchain;
 
     internal void CheckIdle()
     {
         _ = Handle;
         if (_activePass != null) throw new InvalidOperationException("End the current GPU pass first.");
     }
+
     internal void BeginPass(object pass) { CheckIdle(); _activePass = pass; }
+
     internal void CheckPass(object pass)
     {
         _ = Handle;
         if (!ReferenceEquals(_activePass, pass)) throw new InvalidOperationException("This GPU pass is no longer active.");
     }
+
     internal void EndPass(object pass) { CheckPass(pass); _activePass = null; }
-    private void UseLifetime(NativeLifetime lifetime, GpuDevice device)
+
+    private void UseLifetime(NativeLifetime lifetime, NativeLifetime deviceLifetime)
     {
         _ = Handle;
-        if (!ReferenceEquals(device.Lifetime, _device.Lifetime)) throw new ArgumentException("GPU resources must belong to this command buffer's device.");
-        if (!_resources.ContainsKey(lifetime)) _resources[lifetime] = lifetime.Retain();
+        if (!ReferenceEquals(deviceLifetime, _device.Lifetime)) throw new ArgumentException("GPU resources must belong to this command buffer's device.");
+        _resources ??= [];
+        if (_resources.Add(lifetime)) lifetime.AddLease();
     }
+
     internal SDL_GPUBuffer* Use(GpuBuffer resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUTexture* Use(GpuTexture resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
         if (resource.OwnerCommand != null && resource.OwnerCommand != this) throw new ArgumentException("A swapchain texture can only be used by its acquiring command buffer.");
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUSampler* Use(GpuSampler resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUShader* Use(GpuShader resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUGraphicsPipeline* Use(GpuGraphicsPipeline resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUComputePipeline* Use(GpuComputePipeline resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUTransferBuffer* Use(GpuTransferBuffer resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
+
     internal SDL_GPUFence* Use(GpuFence resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        UseLifetime(resource.Lifetime, resource.Device);
+        UseLifetime(resource.Lifetime, resource.DeviceLifetime);
         return resource.Handle;
     }
 
     internal void Complete()
     {
         _handle = null;
-        foreach (var lease in _resources.Values) lease.Dispose();
-        _resources.Clear();
-        foreach (var lease in _dependencies.Values) lease.Dispose();
-        _dependencies.Clear();
+        _activePass = null;
+        if (_swapchainWindows != null)
+        {
+            foreach (var windowLifetime in _swapchainWindows)
+                _device.ReleaseSwapchainClaim(windowLifetime);
+            _swapchainWindows.Clear();
+        }
+        if (_resources != null)
+        {
+            foreach (var resource in _resources) resource.RemoveLease();
+            _resources.Clear();
+        }
+        if (_dependencies != null)
+        {
+            foreach (var lease in _dependencies.Values) lease.Dispose();
+            _dependencies.Clear();
+        }
         Lifetime.Invalidate();
-        _deviceLease.Dispose();
-        _device.Dispose();
+        _device.Lifetime.RemoveLease();
     }
 
-    /// <summary>Cancels unsubmitted work. A buffer with a swapchain texture must be submitted explicitly.</summary>
-    public void Dispose() { if (_handle != null) Cancel(); }
-
-
     /// <summary>
-    /// The underlying native SDL_GPUCommandBuffer pointer.
+    /// Completes an unsubmitted command buffer safely (ending any active pass, then submitting
+    /// if a swapchain texture was acquired or canceling otherwise) so stack unwinding never
+    /// masks exceptions or leaks device/window leases.
     /// </summary>
+    public void Dispose()
+    {
+        if (_handle == null) return;
+        try
+        {
+            if (_activePass is IDisposable pass) pass.Dispose();
+            else _activePass = null;
+
+            var handle = _handle;
+            if (handle == null) return;
+            if (_hasSwapchain) _ = SDL_SubmitGPUCommandBuffer(handle);
+            else _ = SDL_CancelGPUCommandBuffer(handle);
+        }
+        finally
+        {
+            if (_handle != null || Lifetime.IsAlive) Complete();
+        }
+    }
+
     internal SDL_GPUCommandBuffer* Handle
     {
         get
@@ -139,18 +185,13 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
 
     internal GpuCommandBuffer(GpuDevice device, SDL_GPUCommandBuffer* handle)
     {
-        _device = new GpuDevice(device.Handle, ownsHandle: false);
-        _devicePointer = device.Handle;
+        _device = device;
         _handle = handle;
         Lifetime = NativeLifetime.Get(typeof(GpuCommandBuffer), (nint)handle, true, threadAffine: true, parent: device.Lifetime);
-        _deviceLease = device.Lifetime.Retain();
+        device.Lifetime.AddLease();
     }
 
-    /// <summary>
-    /// Begins a render pass with a single color target and no depth/stencil target.
-    /// </summary>
-    /// <param name="colorTarget">The color target info.</param>
-    /// <returns>A new render pass.</returns>
+    /// <summary>Begins a render pass with a single color target and no depth/stencil target.</summary>
     public GpuRenderPass BeginRenderPass(in GpuColorTargetInfo colorTarget)
     {
         CheckIdle();
@@ -158,11 +199,7 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
         return new(this, Check(SDL_BeginGPURenderPass(Handle, &native, 1, null)));
     }
 
-    /// <summary>
-    /// Begins a render pass with the specified color targets and no depth/stencil target.
-    /// </summary>
-    /// <param name="colorTargets">The color target infos.</param>
-    /// <returns>A new render pass.</returns>
+    /// <summary>Begins a render pass with the specified color targets and no depth/stencil target.</summary>
     public GpuRenderPass BeginRenderPass(ReadOnlySpan<GpuColorTargetInfo> colorTargets)
     {
         CheckIdle();
@@ -172,12 +209,7 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
             return new(this, Check(SDL_BeginGPURenderPass(Handle, p, (uint)colorTargets.Length, null)));
     }
 
-    /// <summary>
-    /// Begins a render pass with the specified color targets and a depth/stencil target.
-    /// </summary>
-    /// <param name="colorTargets">The color target infos.</param>
-    /// <param name="depthStencilTarget">The depth/stencil target info.</param>
-    /// <returns>A new render pass.</returns>
+    /// <summary>Begins a render pass with the specified color targets and a depth/stencil target.</summary>
     public GpuRenderPass BeginRenderPass(ReadOnlySpan<GpuColorTargetInfo> colorTargets, in GpuDepthStencilTargetInfo depthStencilTarget)
     {
         CheckIdle();
@@ -188,12 +220,7 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
             return new(this, Check(SDL_BeginGPURenderPass(Handle, p, (uint)colorTargets.Length, &nativeDepth)));
     }
 
-    /// <summary>
-    /// Begins a compute pass with the specified read-write storage bindings.
-    /// </summary>
-    /// <param name="storageTextures">The storage texture read-write bindings.</param>
-    /// <param name="storageBuffers">The storage buffer read-write bindings.</param>
-    /// <returns>A new compute pass.</returns>
+    /// <summary>Begins a compute pass with the specified read-write storage bindings.</summary>
     public GpuComputePass BeginComputePass(ReadOnlySpan<GpuStorageTextureReadWriteBinding> storageTextures, ReadOnlySpan<GpuStorageBufferReadWriteBinding> storageBuffers)
     {
         CheckIdle();
@@ -206,146 +233,80 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
             return new(this, Check(SDL_BeginGPUComputePass(Handle, pt, (uint)storageTextures.Length, pb, (uint)storageBuffers.Length)));
     }
 
-    /// <summary>
-    /// Begins a copy pass for transferring data between CPU and GPU resources.
-    /// </summary>
-    /// <returns>A new copy pass.</returns>
+    /// <summary>Begins a copy pass for transferring data between CPU and GPU resources.</summary>
     public GpuCopyPass BeginCopyPass() { CheckIdle(); return new(this, Check(SDL_BeginGPUCopyPass(Handle))); }
 
-    /// <summary>
-    /// Pushes uniform data for a vertex shader slot.
-    /// </summary>
-    /// <typeparam name="T">The unmanaged type of the uniform data.</typeparam>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data.</param>
+    /// <summary>Pushes uniform data for a vertex shader slot.</summary>
     public void PushVertexUniformData<T>(uint slot, in T data) where T : unmanaged
     {
         fixed (T* p = &data)
-        {
             SDL_PushGPUVertexUniformData(Handle, slot, p, (uint)sizeof(T));
-        }
     }
 
-    /// <summary>
-    /// Pushes uniform data for a vertex shader slot.
-    /// </summary>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data bytes.</param>
+    /// <summary>Pushes uniform data for a vertex shader slot.</summary>
     public void PushVertexUniformData(uint slot, ReadOnlySpan<byte> data)
     {
         fixed (byte* p = data)
-        {
             SDL_PushGPUVertexUniformData(Handle, slot, p, (uint)data.Length);
-        }
     }
 
-    /// <summary>
-    /// Pushes uniform data for a vertex shader slot.
-    /// </summary>
-    /// <typeparam name="T">The unmanaged element type of the uniform data.</typeparam>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data values.</param>
+    /// <summary>Pushes uniform data for a vertex shader slot.</summary>
     public void PushVertexUniformData<T>(uint slot, ReadOnlySpan<T> data) where T : unmanaged
     {
+        var byteLength = checked((uint)((ulong)data.Length * (uint)sizeof(T)));
         fixed (T* p = data)
-        {
-            SDL_PushGPUVertexUniformData(Handle, slot, p, (uint)data.Length * (uint)sizeof(T));
-        }
+            SDL_PushGPUVertexUniformData(Handle, slot, p, byteLength);
     }
 
-    /// <summary>
-    /// Pushes uniform data for a fragment shader slot.
-    /// </summary>
-    /// <typeparam name="T">The unmanaged type of the uniform data.</typeparam>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data.</param>
+    /// <summary>Pushes uniform data for a fragment shader slot.</summary>
     public void PushFragmentUniformData<T>(uint slot, in T data) where T : unmanaged
     {
         fixed (T* p = &data)
-        {
             SDL_PushGPUFragmentUniformData(Handle, slot, p, (uint)sizeof(T));
-        }
     }
 
-    /// <summary>
-    /// Pushes uniform data for a fragment shader slot.
-    /// </summary>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data bytes.</param>
+    /// <summary>Pushes uniform data for a fragment shader slot.</summary>
     public void PushFragmentUniformData(uint slot, ReadOnlySpan<byte> data)
     {
         fixed (byte* p = data)
-        {
             SDL_PushGPUFragmentUniformData(Handle, slot, p, (uint)data.Length);
-        }
     }
 
-    /// <summary>
-    /// Pushes uniform data for a fragment shader slot.
-    /// </summary>
-    /// <typeparam name="T">The unmanaged element type of the uniform data.</typeparam>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data values.</param>
+    /// <summary>Pushes uniform data for a fragment shader slot.</summary>
     public void PushFragmentUniformData<T>(uint slot, ReadOnlySpan<T> data) where T : unmanaged
     {
+        var byteLength = checked((uint)((ulong)data.Length * (uint)sizeof(T)));
         fixed (T* p = data)
-        {
-            SDL_PushGPUFragmentUniformData(Handle, slot, p, (uint)data.Length * (uint)sizeof(T));
-        }
+            SDL_PushGPUFragmentUniformData(Handle, slot, p, byteLength);
     }
 
-    /// <summary>
-    /// Pushes uniform data for a compute shader slot.
-    /// </summary>
-    /// <typeparam name="T">The unmanaged type of the uniform data.</typeparam>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data.</param>
+    /// <summary>Pushes uniform data for a compute shader slot.</summary>
     public void PushComputeUniformData<T>(uint slot, in T data) where T : unmanaged
     {
         fixed (T* p = &data)
-        {
             SDL_PushGPUComputeUniformData(Handle, slot, p, (uint)sizeof(T));
-        }
     }
 
-    /// <summary>
-    /// Pushes uniform data for a compute shader slot.
-    /// </summary>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data bytes.</param>
+    /// <summary>Pushes uniform data for a compute shader slot.</summary>
     public void PushComputeUniformData(uint slot, ReadOnlySpan<byte> data)
     {
         fixed (byte* p = data)
-        {
             SDL_PushGPUComputeUniformData(Handle, slot, p, (uint)data.Length);
-        }
     }
 
-    /// <summary>
-    /// Pushes uniform data for a compute shader slot.
-    /// </summary>
-    /// <typeparam name="T">The unmanaged element type of the uniform data.</typeparam>
-    /// <param name="slot">The uniform buffer slot index.</param>
-    /// <param name="data">The uniform data values.</param>
+    /// <summary>Pushes uniform data for a compute shader slot.</summary>
     public void PushComputeUniformData<T>(uint slot, ReadOnlySpan<T> data) where T : unmanaged
     {
+        var byteLength = checked((uint)((ulong)data.Length * (uint)sizeof(T)));
         fixed (T* p = data)
-        {
-            SDL_PushGPUComputeUniformData(Handle, slot, p, (uint)data.Length * (uint)sizeof(T));
-        }
+            SDL_PushGPUComputeUniformData(Handle, slot, p, byteLength);
     }
 
-    /// <summary>
-    /// Generates mipmaps for the specified texture.
-    /// </summary>
-    /// <param name="texture">The texture to generate mipmaps for.</param>
+    /// <summary>Generates mipmaps for the specified texture.</summary>
     public void GenerateMipmaps(GpuTexture texture) =>
         SDL_GenerateMipmapsForGPUTexture(IdleHandle, Use(texture));
 
-    /// <summary>
-    /// Blits (copies with potential scaling/filtering) between texture regions.
-    /// </summary>
-    /// <param name="info">The blit operation parameters.</param>
+    /// <summary>Blits (copies with potential scaling/filtering) between texture regions.</summary>
     public void Blit(in GpuBlitInfo info)
     {
         CheckIdle();
@@ -356,17 +317,7 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
     /// <summary>
     /// Acquires a swapchain texture for rendering to a window.
     /// Returns null when no texture is available this frame (too many frames in flight) — skip rendering.
-    /// The returned texture is owned by the swapchain; disposing it does not release the underlying texture.
-    /// The texture is valid only until this command buffer is submitted or canceled, must only be used
-    /// with this command buffer, and must not be retained across frames.
-    /// This method must be called from the thread that created the window.
-    /// Prefer <see cref="WaitAndAcquireSwapchainTexture"/> unless you are managing frame timing yourself:
-    /// acquiring without waiting can allocate many command buffers while the CPU outpaces the GPU,
-    /// causing unbounded memory growth.
     /// </summary>
-    /// <param name="window">The window to acquire the swapchain texture from.</param>
-    /// <param name="size">Receives the swapchain texture size.</param>
-    /// <returns>The swapchain texture, or null if not ready yet this frame.</returns>
     public GpuTexture? AcquireSwapchainTexture(Window window, out Size size)
     {
         CheckIdle();
@@ -376,22 +327,13 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
         Check(SDL_AcquireGPUSwapchainTexture(Handle, window.Handle, &tex, &w, &h));
         size = new Size((int)w, (int)h);
         if (tex == null) return null;
-        _hasSwapchain = true;
-        UseLifetime(window.Lifetime, _device);
-        return new GpuTexture(_device, tex, ownsHandle: false, parent: Lifetime) { OwnerCommand = this };
+        return TrackSwapchainTexture(window, tex);
     }
 
     /// <summary>
     /// Waits for and acquires a swapchain texture for rendering to a window.
     /// Returns null when no texture is available (e.g. the window is minimized) — skip rendering.
-    /// The returned texture is owned by the swapchain; disposing it does not release the underlying texture.
-    /// The texture is valid only until this command buffer is submitted or canceled, must only be used
-    /// with this command buffer, and must not be retained across frames.
-    /// This method must be called from the thread that created the window.
     /// </summary>
-    /// <param name="window">The window to acquire the swapchain texture from.</param>
-    /// <param name="size">Receives the swapchain texture size.</param>
-    /// <returns>The swapchain texture, or null when no texture is available (e.g. the window is minimized).</returns>
     public GpuTexture? WaitAndAcquireSwapchainTexture(Window window, out Size size)
     {
         CheckIdle();
@@ -401,14 +343,20 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
         Check(SDL_WaitAndAcquireGPUSwapchainTexture(Handle, window.Handle, &tex, &w, &h));
         size = new Size((int)w, (int)h);
         if (tex == null) return null;
+        return TrackSwapchainTexture(window, tex);
+    }
+
+    private GpuTexture TrackSwapchainTexture(Window window, SDL_GPUTexture* tex)
+    {
         _hasSwapchain = true;
-        UseLifetime(window.Lifetime, _device);
+        UseLifetime(window.Lifetime, _device.Lifetime);
+        _device.RetainSwapchainClaim(window);
+        _swapchainWindows ??= [];
+        _swapchainWindows.Add(window.Lifetime);
         return new GpuTexture(_device, tex, ownsHandle: false, parent: Lifetime) { OwnerCommand = this };
     }
 
-    /// <summary>
-    /// Submits the command buffer for execution by the GPU.
-    /// </summary>
+    /// <summary>Submits the command buffer for execution by the GPU.</summary>
     public void Submit()
     {
         CheckIdle();
@@ -417,10 +365,7 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
         finally { Complete(); }
     }
 
-    /// <summary>
-    /// Submits the command buffer and acquires a fence that is signaled when execution completes.
-    /// </summary>
-    /// <returns>A fence that will be signaled when the submitted work completes.</returns>
+    /// <summary>Submits the command buffer and acquires a fence that is signaled when execution completes.</summary>
     public GpuFence SubmitAndAcquireFence()
     {
         CheckIdle();
@@ -429,9 +374,7 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
         finally { Complete(); }
     }
 
-    /// <summary>
-    /// Cancels the command buffer, discarding all recorded commands.
-    /// </summary>
+    /// <summary>Cancels the command buffer, discarding all recorded commands.</summary>
     public void Cancel()
     {
         CheckIdle();
@@ -441,20 +384,20 @@ public sealed unsafe class GpuCommandBuffer : IDisposable
         finally { Complete(); }
     }
 
-    /// <summary>
-    /// Inserts a debug label into the command buffer for GPU debugging tools.
-    /// </summary>
-    /// <param name="text">The label text.</param>
-    public void InsertDebugLabel(string text) => SDL_InsertGPUDebugLabel(Handle, ToUtf8(text));
+    /// <summary>Inserts a debug label into the command buffer for GPU debugging tools.</summary>
+    public void InsertDebugLabel(string text)
+    {
+        using var utf8 = Utf8Scratch.Require(text, stackalloc byte[128], nameof(text));
+        SDL_InsertGPUDebugLabel(Handle, utf8.Span);
+    }
 
-    /// <summary>
-    /// Pushes a named debug group onto the command buffer for GPU debugging tools.
-    /// </summary>
-    /// <param name="name">The debug group name.</param>
-    public void PushDebugGroup(string name) => SDL_PushGPUDebugGroup(Handle, ToUtf8(name));
+    /// <summary>Pushes a named debug group onto the command buffer for GPU debugging tools.</summary>
+    public void PushDebugGroup(string name)
+    {
+        using var utf8 = Utf8Scratch.Require(name, stackalloc byte[128], nameof(name));
+        SDL_PushGPUDebugGroup(Handle, utf8.Span);
+    }
 
-    /// <summary>
-    /// Pops the most recent debug group from the command buffer.
-    /// </summary>
+    /// <summary>Pops the most recent debug group from the command buffer.</summary>
     public void PopDebugGroup() => SDL_PopGPUDebugGroup(Handle);
 }

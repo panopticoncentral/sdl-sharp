@@ -33,16 +33,28 @@ public static unsafe class Keyboard
         SDL_SetModState((Native.SDL_Keymod)modifiers);
 
     /// <summary>
+    /// Returns a read-only view of SDL's internal keyboard state array indexed by <see cref="Scancode"/>.
+    /// Non-zero bytes indicate pressed keys. Valid on the main thread while SDL remains initialized.
+    /// </summary>
+    public static ReadOnlySpan<bool> GetState()
+    {
+        int numkeys;
+        var state = SDL_GetKeyboardState(&numkeys);
+        return state == null || numkeys <= 0
+            ? ReadOnlySpan<bool>.Empty
+            : MemoryMarshal.Cast<byte, bool>(new ReadOnlySpan<byte>(state, numkeys));
+    }
+
+    /// <summary>
     /// Returns true if the specified scancode is currently pressed.
     /// </summary>
     /// <param name="scancode">The scancode to check.</param>
     /// <returns>True if the key is pressed.</returns>
     public static bool IsKeyPressed(Scancode scancode)
     {
-        int numkeys;
-        var state = SDL_GetKeyboardState(&numkeys);
+        var state = GetState();
         var index = (int)scancode;
-        return index >= 0 && index < numkeys && state[index] != 0;
+        return (uint)index < (uint)state.Length && state[index];
     }
 
     /// <summary>
@@ -74,6 +86,7 @@ public static unsafe class Keyboard
     /// Returns whether the platform has screen keyboard support.
     /// </summary>
     public static bool HasScreenKeyboardSupport() => SDL_HasScreenKeyboardSupport();
+
     /// <summary>Gets a snapshot of connected keyboard instance IDs.</summary>
     public static uint[] GetDevices()
     {
@@ -82,13 +95,16 @@ public static unsafe class Keyboard
         try { return new ReadOnlySpan<uint>(ids, count).ToArray(); }
         finally { SDL_free(ids); }
     }
+
     /// <summary>Gets a connected keyboard's name.</summary>
     public static string? GetName(uint id) => Marshal.PtrToStringUTF8((nint)SDL_GetKeyboardNameForID(id));
+
     /// <summary>Gets a borrowed view of the keyboard focus window.</summary>
     public static Graphics.Window? Focus
     {
         get { var handle = SDL_GetKeyboardFocus(); return handle == null ? null : new Graphics.Window(handle, false); }
     }
+
     /// <summary>Translates a key to its scancode and required modifiers.</summary>
     public static Scancode GetScancodeFromKey(Keycode key, out KeyModifiers modifiers)
     {
@@ -97,21 +113,36 @@ public static unsafe class Keyboard
         modifiers = (KeyModifiers)native;
         return (Scancode)code;
     }
+
     /// <summary>Looks up a scancode by name.</summary>
-    public static Scancode GetScancodeFromName(string name) => (Scancode)SDL_GetScancodeFromName(ToUtf8(name));
+    public static Scancode GetScancodeFromName(string name)
+    {
+        using var utf8 = Utf8Scratch.Require(name, stackalloc byte[128], nameof(name));
+        return (Scancode)SDL_GetScancodeFromName(utf8.Span);
+    }
+
     /// <summary>Looks up a key by name.</summary>
-    public static Keycode GetKeyFromName(string name) => (Keycode)SDL_GetKeyFromName(ToUtf8(name));
+    public static Keycode GetKeyFromName(string name)
+    {
+        using var utf8 = Utf8Scratch.Require(name, stackalloc byte[128], nameof(name));
+        return (Keycode)SDL_GetKeyFromName(utf8.Span);
+    }
+
     /// <summary>Returns whether the on-screen keyboard is visible for a window.</summary>
-    public static bool IsScreenKeyboardShown(Graphics.Window window) => SDL_ScreenKeyboardShown(window.Handle);
+    public static bool IsScreenKeyboardShown(Graphics.Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return SDL_ScreenKeyboardShown(window.Handle);
+    }
 
     private static readonly Dictionary<Scancode, (GCHandle Pin, nint Original)> Names = [];
+
     /// <summary>Overrides a scancode name until application shutdown. Call on the main thread.</summary>
     public static void SetScancodeName(Scancode scancode, string name)
     {
-        ArgumentNullException.ThrowIfNull(name);
+        var bytes = RequireUtf8(name, nameof(name));
         if (Application.CurrentSession == null) throw new InvalidOperationException("Initialize SDL first.");
         if (!Application.IsMainThread) throw new InvalidOperationException("Set scancode names on the main thread.");
-        var bytes = ToUtf8(name)!;
         var code = (Native.SDL_Scancode)scancode;
         bool replacing = Names.TryGetValue(scancode, out var old);
         var original = replacing ? old.Original : (nint)SDL_GetScancodeName(code);
@@ -121,14 +152,16 @@ public static unsafe class Keyboard
         Names[scancode] = (pin, original);
         if (replacing) old.Pin.Free();
     }
+
     internal static void ReleaseNames()
     {
-        // SDL keeps the name table across SDL_Quit. Restore each original before unpinning.
+        // SDL keeps the name table across SDL_Quit. Restore each original before unpinning;
+        // never let a restore failure leak remaining pins or abort Application.Dispose().
         foreach (var (scancode, entry) in Names)
         {
             var code = (Native.SDL_Scancode)scancode;
             if ((nint)SDL_GetScancodeName(code) == entry.Pin.AddrOfPinnedObject())
-                Check(SDL_SetScancodeName(code, (byte*)entry.Original));
+                _ = SDL_SetScancodeName(code, (byte*)entry.Original);
             entry.Pin.Free();
         }
         Names.Clear();

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Tray;
 
@@ -5,10 +7,9 @@ namespace SdlSharp;
 
 /// <summary>
 /// A menu attached to a <see cref="Tray"/> or to a submenu entry. This is a view over
-/// tray-owned state: it is valid only while the owning tray lives. Wrappers are not
-/// equal to each other.
+/// tray-owned state: it is valid only while the owning tray lives.
 /// </summary>
-public sealed unsafe class TrayMenu
+public sealed unsafe class TrayMenu : IEquatable<TrayMenu>
 {
     private readonly Native.SDL_TrayMenu* _menu;
     private readonly Tray _tray;
@@ -37,8 +38,11 @@ public sealed unsafe class TrayMenu
     /// <param name="label">The entry label, or null for a separator.</param>
     /// <param name="flags">Entry kind and initial state (ignored for separators).</param>
     /// <returns>The new entry (separators included; SDL returns an entry for every successful insert).</returns>
-    public TrayEntry InsertEntry(int index, string? label, TrayEntryFlags flags = TrayEntryFlags.Button) =>
-        new(Check(SDL_InsertTrayEntryAt(Menu, index, ToUtf8(label), (uint)flags)), _tray, Lifetime);
+    public TrayEntry InsertEntry(int index, string? label, TrayEntryFlags flags = TrayEntryFlags.Button)
+    {
+        using var labelUtf8 = Utf8Scratch.Optional(label, stackalloc byte[256], nameof(label));
+        return new(Check(SDL_InsertTrayEntryAt(Menu, index, labelUtf8.Span, (uint)flags)), _tray, Lifetime);
+    }
 
     /// <summary>Gets a snapshot of the menu's entries.</summary>
     public TrayEntry[] Entries
@@ -70,4 +74,19 @@ public sealed unsafe class TrayMenu
 
     /// <summary>Gets the tray this menu is the root menu of, or null when this menu is a submenu.</summary>
     public Tray? ParentTray => SDL_GetTrayMenuParentTray(Menu) == null ? null : _tray;
+
+    /// <inheritdoc/>
+    public bool Equals(TrayMenu? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is TrayMenu other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two tray menu views by underlying native identity.</summary>
+    public static bool operator ==(TrayMenu? left, TrayMenu? right) => Equals(left, right);
+
+    /// <summary>Compares two tray menu views by underlying native identity.</summary>
+    public static bool operator !=(TrayMenu? left, TrayMenu? right) => !Equals(left, right);
 }

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using SdlSharp.Native;
 using static SdlSharp.Native.Common;
@@ -9,7 +10,7 @@ namespace SdlSharp.Graphics.Gpu;
 /// A managed wrapper around an SDL GPU device (SDL_GPUDevice).
 /// The device is the primary object used to create GPU resources and submit work.
 /// </summary>
-public sealed unsafe class GpuDevice : IDisposable
+public sealed unsafe class GpuDevice : IDisposable, IEquatable<GpuDevice>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -140,7 +141,9 @@ public sealed unsafe class GpuDevice : IDisposable
     /// <returns>A new GPU graphics pipeline.</returns>
     public GpuGraphicsPipeline CreateGraphicsPipeline(in GpuGraphicsPipelineCreateInfo createInfo)
     {
-        if (!ReferenceEquals(createInfo.VertexShader.Device.Lifetime, Lifetime) || !ReferenceEquals(createInfo.FragmentShader.Device.Lifetime, Lifetime))
+        ArgumentNullException.ThrowIfNull(createInfo.VertexShader, nameof(createInfo));
+        ArgumentNullException.ThrowIfNull(createInfo.FragmentShader, nameof(createInfo));
+        if (!ReferenceEquals(createInfo.VertexShader.DeviceLifetime, Lifetime) || !ReferenceEquals(createInfo.FragmentShader.DeviceLifetime, Lifetime))
             throw new ArgumentException("Pipeline shaders must belong to this GPU device.", nameof(createInfo));
         var vertexBufferDescs = createInfo.VertexInputState.VertexBufferDescriptions ?? [];
         var vertexAttributes = createInfo.VertexInputState.VertexAttributes ?? [];
@@ -266,21 +269,75 @@ public sealed unsafe class GpuDevice : IDisposable
     /// <returns>A new command buffer.</returns>
     public GpuCommandBuffer AcquireCommandBuffer() => new(this, Check(SDL_AcquireGPUCommandBuffer(Handle)));
 
-    private Dictionary<NativeLifetime, (nint Pointer, IDisposable Lease)> Claims => (Dictionary<NativeLifetime, (nint, IDisposable)>)(Lifetime.Attachment ??= new Dictionary<NativeLifetime, (nint, IDisposable)>());
+    private sealed class ClaimEntry(nint pointer)
+    {
+        internal readonly nint Pointer = pointer;
+        internal int ActiveSwapchains;
+    }
+
+    private sealed class ClaimTable
+    {
+        internal readonly Lock Sync = new();
+        internal readonly Dictionary<NativeLifetime, ClaimEntry> Entries = new();
+    }
+
+    private ClaimTable Claims => Lifetime.GetOrCreateAttachment(() => new ClaimTable());
+
     internal void CheckClaim(Window window)
     {
-        _ = Handle; _ = window.Handle;
-        if (!Claims.ContainsKey(window.Lifetime)) throw new InvalidOperationException("Claim the window with this GPU device first.");
+        ArgumentNullException.ThrowIfNull(window);
+        _ = Handle;
+        _ = window.Handle;
+        var claims = Claims;
+        lock (claims.Sync)
+        {
+            if (!claims.Entries.ContainsKey(window.Lifetime))
+                throw new InvalidOperationException("Claim the window with this GPU device first.");
+        }
     }
+
+    internal void RetainSwapchainClaim(Window window)
+    {
+        var claims = Claims;
+        lock (claims.Sync)
+        {
+            if (claims.Entries.TryGetValue(window.Lifetime, out var entry))
+                entry.ActiveSwapchains++;
+        }
+    }
+
+    internal void ReleaseSwapchainClaim(NativeLifetime windowLifetime)
+    {
+        var claims = Claims;
+        lock (claims.Sync)
+        {
+            if (claims.Entries.TryGetValue(windowLifetime, out var entry) && entry.ActiveSwapchains > 0)
+                entry.ActiveSwapchains--;
+        }
+    }
+
     /// <summary>Claims a window for this GPU device, retaining it until release or device disposal.</summary>
     public void ClaimWindow(Window window)
     {
-        _ = Handle; _ = window.Handle;
-        if (Claims.ContainsKey(window.Lifetime)) return;
+        ArgumentNullException.ThrowIfNull(window);
+        var device = Handle;
         var pointer = window.Handle;
-        var lease = window.Lifetime.Retain();
-        try { Check(SDL_ClaimWindowForGPUDevice(Handle, pointer)); Claims.Add(window.Lifetime, ((nint)pointer, lease)); }
-        catch { lease.Dispose(); throw; }
+        var claims = Claims;
+        lock (claims.Sync)
+        {
+            if (claims.Entries.ContainsKey(window.Lifetime)) return;
+            window.Lifetime.AddLease();
+            try
+            {
+                Check(SDL_ClaimWindowForGPUDevice(device, pointer));
+                claims.Entries.Add(window.Lifetime, new((nint)pointer));
+            }
+            catch
+            {
+                window.Lifetime.RemoveLease();
+                throw;
+            }
+        }
     }
 
     /// <summary>
@@ -289,10 +346,20 @@ public sealed unsafe class GpuDevice : IDisposable
     /// <param name="window">The window to release.</param>
     public void ReleaseWindow(Window window)
     {
-        CheckClaim(window);
-        window.Lifetime.EnsureLeaseCountAtMost(1);
-        SDL_ReleaseWindowFromGPUDevice(Handle, window.Handle);
-        Claims.Remove(window.Lifetime, out var claim); claim.Lease.Dispose();
+        ArgumentNullException.ThrowIfNull(window);
+        var device = Handle;
+        var pointer = window.Handle;
+        var claims = Claims;
+        lock (claims.Sync)
+        {
+            if (!claims.Entries.TryGetValue(window.Lifetime, out var entry))
+                throw new InvalidOperationException("Claim the window with this GPU device first.");
+            if (entry.ActiveSwapchains != 0)
+                throw new InvalidOperationException("Submit all command buffers holding a swapchain texture for this window before releasing it.");
+            SDL_ReleaseWindowFromGPUDevice(device, pointer);
+            claims.Entries.Remove(window.Lifetime);
+            window.Lifetime.RemoveLease();
+        }
     }
 
     /// <summary>
@@ -339,13 +406,32 @@ public sealed unsafe class GpuDevice : IDisposable
     /// <summary>
     /// Blocks until the GPU is idle.
     /// </summary>
-    public void WaitForIdle() => Check(SDL_WaitForGPUIdle(Handle));
+    public void WaitForIdle()
+    {
+        var handle = Handle;
+        Lifetime.AddLease();
+        try { Check(SDL_WaitForGPUIdle(handle)); }
+        finally { Lifetime.RemoveLease(); }
+    }
 
     /// <summary>
     /// Blocks until a swapchain texture is available for a window.
     /// </summary>
     /// <param name="window">The window to wait for.</param>
-    public void WaitForSwapchain(Window window) => Check(SDL_WaitForGPUSwapchain(Handle, window.Handle));
+    public void WaitForSwapchain(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        var handle = Handle;
+        var windowHandle = window.Handle;
+        Lifetime.AddLease();
+        window.Lifetime.AddLease();
+        try { Check(SDL_WaitForGPUSwapchain(handle, windowHandle)); }
+        finally
+        {
+            window.Lifetime.RemoveLease();
+            Lifetime.RemoveLease();
+        }
+    }
 
     /// <summary>
     /// Checks whether the device supports a given texture format with the specified type and usage.
@@ -366,30 +452,50 @@ public sealed unsafe class GpuDevice : IDisposable
     public bool SupportsSampleCount(GpuTextureFormat format, GpuSampleCount sampleCount) =>
         SDL_GPUTextureSupportsSampleCount(Handle, (SDL_GPUTextureFormat)format, (SDL_GPUSampleCount)sampleCount);
 
+    /// <summary>Checks whether a device with these creation properties is supported.</summary>
+    public static bool Supports(PropertyGroup properties)
+    {
+        ArgumentNullException.ThrowIfNull(properties);
+        return SDL_GPUSupportsProperties(properties.Id);
+    }
+
     private int _dependentCount;
-    private readonly Stack<IDisposable> _dependentLeases = new();
     internal void ValidateDependentOwner() { _ = Handle; if (!_ownsHandle) throw new ArgumentException("Pass the original owning SDL wrapper; borrowed aliases cannot retain native lifetime."); }
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    internal void RetainDependent() { ValidateDependentOwner(); _dependentLeases.Push(Lifetime.Retain()); _dependentCount++; }
-    internal void ReleaseDependent() { _dependentLeases.Pop().Dispose(); _dependentCount--; }
+    internal void RetainDependent() { ValidateDependentOwner(); Lifetime.AddLease(); Interlocked.Increment(ref _dependentCount); }
+    internal void ReleaseDependent() { Interlocked.Decrement(ref _dependentCount); Lifetime.RemoveLease(); }
+
+    /// <inheritdoc/>
+    public bool Equals(GpuDevice? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is GpuDevice other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two GPU device wrappers by underlying native identity.</summary>
+    public static bool operator ==(GpuDevice? left, GpuDevice? right) => Equals(left, right);
+    /// <summary>Compares two GPU device wrappers by underlying native identity.</summary>
+    public static bool operator !=(GpuDevice? left, GpuDevice? right) => !Equals(left, right);
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_dependentCount != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
+        if (Volatile.Read(ref _dependentCount) != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
         if (_ownsHandle && _handle != null && Lifetime.IsAlive)
         {
-            foreach (var owner in Claims.Keys) owner.Check();
-            Lifetime.Release(() =>
+            var claims = Claims;
+            lock (claims.Sync)
             {
-            foreach (var claim in Claims.Values) SDL_ReleaseWindowFromGPUDevice(_handle, (SDL_Window*)claim.Pointer);
-            SDL_DestroyGPUDevice(_handle);
-            foreach (var claim in Claims.Values) claim.Lease.Dispose();
-            Claims.Clear();
-            });
+                foreach (var owner in claims.Entries.Keys) owner.Check();
+                Lifetime.Release(() =>
+                {
+                    foreach (var entry in claims.Entries.Values)
+                        SDL_ReleaseWindowFromGPUDevice(_handle, (SDL_Window*)entry.Pointer);
+                    SDL_DestroyGPUDevice(_handle);
+                    foreach (var owner in claims.Entries.Keys)
+                        owner.RemoveLease();
+                    claims.Entries.Clear();
+                });
+            }
         }
         _handle = null;
     }
-    /// <summary>Checks whether a device with these creation properties is supported.</summary>
-    public static bool Supports(PropertyGroup properties) => SDL_GPUSupportsProperties(properties.Id);
 }

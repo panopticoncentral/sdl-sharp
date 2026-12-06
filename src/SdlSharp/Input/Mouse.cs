@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using SdlSharp.Graphics;
 using static SdlSharp.Native.Common;
 using static SdlSharp.Native.Mouse;
@@ -20,13 +22,13 @@ public static unsafe class Mouse
     /// <param name="x">Receives the cursor X position.</param>
     /// <param name="y">Receives the cursor Y position.</param>
     /// <returns>A bitmask of pressed buttons.</returns>
-    public static uint GetState(out float x, out float y)
+    public static MouseButtonMask GetState(out float x, out float y)
     {
         float px, py;
         var buttons = SDL_GetMouseState(&px, &py);
         x = px;
         y = py;
-        return buttons;
+        return (MouseButtonMask)buttons;
     }
 
     /// <summary>
@@ -35,13 +37,13 @@ public static unsafe class Mouse
     /// <param name="x">Receives the cursor X position.</param>
     /// <param name="y">Receives the cursor Y position.</param>
     /// <returns>A bitmask of pressed buttons.</returns>
-    public static uint GetGlobalState(out float x, out float y)
+    public static MouseButtonMask GetGlobalState(out float x, out float y)
     {
         float px, py;
         var buttons = SDL_GetGlobalMouseState(&px, &py);
         x = px;
         y = py;
-        return buttons;
+        return (MouseButtonMask)buttons;
     }
 
     /// <summary>
@@ -50,13 +52,13 @@ public static unsafe class Mouse
     /// <param name="x">Receives the X delta.</param>
     /// <param name="y">Receives the Y delta.</param>
     /// <returns>A bitmask of pressed buttons.</returns>
-    public static uint GetRelativeState(out float x, out float y)
+    public static MouseButtonMask GetRelativeState(out float x, out float y)
     {
         float px, py;
         var buttons = SDL_GetRelativeMouseState(&px, &py);
         x = px;
         y = py;
-        return buttons;
+        return (MouseButtonMask)buttons;
     }
 
     /// <summary>
@@ -105,8 +107,9 @@ public static unsafe class Mouse
     /// <param name="buttonMask">The bitmask from GetState.</param>
     /// <param name="button">The button to check.</param>
     /// <returns>True if the button is pressed.</returns>
-    public static bool IsButtonPressed(uint buttonMask, MouseButton button) =>
-        (buttonMask & (1u << ((int)button - 1))) != 0;
+    public static bool IsButtonPressed(MouseButtonMask buttonMask, MouseButton button) =>
+        ((uint)buttonMask & (1u << ((int)button - 1))) != 0;
+
     /// <summary>Gets a snapshot of connected mouse instance IDs.</summary>
     public static uint[] GetDevices()
     {
@@ -115,30 +118,53 @@ public static unsafe class Mouse
         try { return new ReadOnlySpan<uint>(ids, count).ToArray(); }
         finally { SDL_free(ids); }
     }
+
     /// <summary>Gets a connected mouse's name.</summary>
-    public static string? GetName(uint id) => System.Runtime.InteropServices.Marshal.PtrToStringUTF8((nint)SDL_GetMouseNameForID(id));
+    public static string? GetName(uint id) => Marshal.PtrToStringUTF8((nint)SDL_GetMouseNameForID(id));
+
     /// <summary>Gets a borrowed view of the mouse focus window.</summary>
     public static Window? Focus
     {
         get { var handle = SDL_GetMouseFocus(); return handle == null ? null : new Window(handle, false); }
     }
+
     /// <summary>Enables or disables relative motion for a window.</summary>
-    public static void SetRelativeMode(Window window, bool enabled) => Check(SDL_SetWindowRelativeMouseMode(window.Handle, enabled));
+    public static void SetRelativeMode(Window window, bool enabled)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        Check(SDL_SetWindowRelativeMouseMode(window.Handle, enabled));
+    }
+
     /// <summary>Gets whether a window uses relative mouse motion.</summary>
-    public static bool GetRelativeMode(Window window) => SDL_GetWindowRelativeMouseMode(window.Handle);
+    public static bool GetRelativeMode(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return SDL_GetWindowRelativeMouseMode(window.Handle);
+    }
+
     /// <summary>Transforms relative mouse motion. The window is borrowed and the timestamp is in nanoseconds.</summary>
     public delegate (float X, float Y) MotionTransform(ulong timestamp, Window? window, uint mouseId, float x, float y);
+
+    private static readonly Lock TransformSync = new();
     private static CallbackHandle _transform;
+
     /// <summary>Sets or clears the relative motion transform. Exceptions preserve the original motion and can be retrieved from Application.</summary>
     public static void SetRelativeTransform(MotionTransform? transform)
     {
         CallbackErrors.EnsureOutsideCallback();
-        var next = transform == null ? default : CallbackHandle.Alloc(transform);
-        try { Check(SDL_SetRelativeMouseTransform(transform == null ? null : &TransformMotion, (void*)(nint)next)); }
-        catch { next.Free(); throw; }
-        _transform.Free(); _transform = next;
+        CallbackHandle previous;
+        lock (TransformSync)
+        {
+            var next = transform == null ? default : CallbackHandle.Alloc(transform);
+            try { Check(SDL_SetRelativeMouseTransform(transform == null ? null : &TransformMotion, (void*)(nint)next)); }
+            catch { next.Free(); throw; }
+            previous = _transform;
+            _transform = next;
+        }
+        previous.Free();
     }
-    [System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void TransformMotion(void* data, ulong timestamp, Native.SDL_Window* window, uint id, float* x, float* y)
     {
         try

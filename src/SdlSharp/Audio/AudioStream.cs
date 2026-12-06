@@ -21,17 +21,36 @@ public delegate void AudioStreamDataCallback(AudioStream stream, int additionalA
 /// A managed wrapper around an SDL audio stream (SDL_AudioStream).
 /// Audio streams handle format conversion, resampling, and buffering.
 /// </summary>
-public sealed unsafe class AudioStream : IDisposable
+public sealed unsafe class AudioStream : IDisposable, IEquatable<AudioStream>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
     private readonly NativeLifetime? _viewParent;
 
     private bool _ownsDevice;
-    private CallbackHandle _getCallbackHandle;
-    private CallbackHandle _putCallbackHandle;
 
     private sealed record CallbackHolder(AudioStream Stream, AudioStreamDataCallback Callback);
+
+    private sealed class CallbackSlots
+    {
+        internal readonly Lock Sync = new();
+        internal CallbackHandle GetHandle;
+        internal CallbackHandle PutHandle;
+
+        internal void Free()
+        {
+            CallbackHandle getHandle, putHandle;
+            lock (Sync)
+            {
+                getHandle = GetHandle;
+                putHandle = PutHandle;
+                GetHandle = default;
+                PutHandle = default;
+            }
+            getHandle.Free();
+            putHandle.Free();
+        }
+    }
 
     internal Native.SDL_AudioStream* Handle
     {
@@ -54,136 +73,124 @@ public sealed unsafe class AudioStream : IDisposable
         _viewParent = ownsHandle ? null : parent;
     }
 
-    /// <summary>
-    /// Creates a new audio stream that converts between two formats.
-    /// </summary>
-    /// <param name="srcSpec">The input audio format.</param>
-    /// <param name="dstSpec">The output audio format.</param>
-    /// <returns>A new audio stream.</returns>
+    /// <summary>Creates a new audio stream that converts between two formats.</summary>
     public static AudioStream Create(AudioSpec srcSpec, AudioSpec dstSpec)
     {
-        var src = ToNativeSpec(srcSpec);
-        var dst = ToNativeSpec(dstSpec);
+        var src = srcSpec.ToNative();
+        var dst = dstSpec.ToNative();
         return new AudioStream(Check(SDL_CreateAudioStream(&src, &dst)));
     }
 
     /// <summary>
-    /// Convenience: opens a device, creates a stream, and binds them together.
+    /// Convenience: opens the default playback or recording device, creates a stream, and binds them together.
     /// The device starts paused — call <see cref="ResumeDevice"/> to begin playback.
     /// Destroying this stream also closes the associated device.
     /// </summary>
-    /// <param name="playback">True for playback, false for recording.</param>
-    /// <param name="spec">Desired audio format, or null for system default.</param>
-    /// <returns>A new audio stream bound to a new device.</returns>
-    public static AudioStream OpenDevice(bool playback = true, AudioSpec? spec = null)
-    {
-        var devid = playback ? SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK : SDL_AUDIO_DEVICE_DEFAULT_RECORDING;
+    public static AudioStream OpenDevice(bool playback = true, AudioSpec? spec = null) =>
+        OpenDeviceCore(playback ? SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK : SDL_AUDIO_DEVICE_DEFAULT_RECORDING, spec);
 
+    /// <summary>
+    /// Convenience: opens a specific audio device, creates a stream, and binds them together.
+    /// The device starts paused — call <see cref="ResumeDevice"/> to begin playback.
+    /// Destroying this stream also closes the associated device.
+    /// </summary>
+    public static AudioStream OpenDevice(uint deviceId, AudioSpec? spec = null) =>
+        OpenDeviceCore(new Native.SDL_AudioDeviceID(deviceId), spec);
+
+    private static AudioStream OpenDeviceCore(Native.SDL_AudioDeviceID devid, AudioSpec? spec)
+    {
         Native.SDL_AudioSpec nativeSpec;
         Native.SDL_AudioSpec* specPtr = null;
         if (spec is { } s)
         {
-            nativeSpec = ToNativeSpec(s);
+            nativeSpec = s.ToNative();
             specPtr = &nativeSpec;
         }
 
         return new AudioStream(Check(SDL_OpenAudioDeviceStream(devid, specPtr, null, null))) { _ownsDevice = true };
     }
 
-    /// <summary>
-    /// Gets the properties associated with this stream.
-    /// </summary>
+    /// <summary>Gets the properties associated with this stream.</summary>
     public PropertyGroup Properties =>
         new(CheckId(SDL_GetAudioStreamProperties(Handle)), ownsHandle: false, parent: Lifetime);
 
-    /// <summary>
-    /// Gets the current input and output formats of this stream.
-    /// </summary>
-    /// <param name="srcSpec">Receives the input format.</param>
-    /// <param name="dstSpec">Receives the output format.</param>
+    /// <summary>Gets the current input and output formats of this stream.</summary>
     public void GetFormat(out AudioSpec srcSpec, out AudioSpec dstSpec)
     {
         Native.SDL_AudioSpec src, dst;
         Check(SDL_GetAudioStreamFormat(Handle, &src, &dst));
-        srcSpec = FromNativeSpec(src);
-        dstSpec = FromNativeSpec(dst);
+        srcSpec = AudioSpec.FromNative(src);
+        dstSpec = AudioSpec.FromNative(dst);
     }
 
-    /// <summary>
-    /// Changes the input and/or output format of this stream.
-    /// </summary>
-    /// <param name="srcSpec">New input format, or null to leave unchanged.</param>
-    /// <param name="dstSpec">New output format, or null to leave unchanged.</param>
+    /// <summary>Changes the input and/or output format of this stream.</summary>
     public void SetFormat(AudioSpec? srcSpec = null, AudioSpec? dstSpec = null)
     {
         Native.SDL_AudioSpec src, dst;
         Native.SDL_AudioSpec* srcPtr = null, dstPtr = null;
 
-        if (srcSpec is { } s)
-        {
-            src = ToNativeSpec(s);
-            srcPtr = &src;
-        }
-        if (dstSpec is { } d)
-        {
-            dst = ToNativeSpec(d);
-            dstPtr = &dst;
-        }
+        if (srcSpec is { } s) { src = s.ToNative(); srcPtr = &src; }
+        if (dstSpec is { } d) { dst = d.ToNative(); dstPtr = &dst; }
 
         Check(SDL_SetAudioStreamFormat(Handle, srcPtr, dstPtr));
     }
 
-    /// <summary>
-    /// Gets or sets the frequency ratio of this stream.
-    /// Values &gt; 1.0 play faster/higher pitch, &lt; 1.0 play slower/lower pitch.
-    /// Must be between 0.01 and 100.
-    /// </summary>
+    /// <summary>Gets or sets the frequency ratio of this stream (0.01 to 100).</summary>
     public float FrequencyRatio
     {
-        get => SDL_GetAudioStreamFrequencyRatio(Handle);
+        get
+        {
+            var ratio = SDL_GetAudioStreamFrequencyRatio(Handle);
+            return ratio <= 0f ? throw new SdlException() : ratio;
+        }
         set => Check(SDL_SetAudioStreamFrequencyRatio(Handle, value));
     }
 
-    /// <summary>
-    /// Gets or sets the gain (volume) of this stream.
-    /// 1.0 is no change, 0.0 is silence.
-    /// </summary>
+    /// <summary>Gets or sets the gain (volume) of this stream. 1.0 is no change, 0.0 is silence.</summary>
     public float Gain
     {
-        get => SDL_GetAudioStreamGain(Handle);
+        get
+        {
+            var gain = SDL_GetAudioStreamGain(Handle);
+            return gain < 0f ? throw new SdlException() : gain;
+        }
         set => Check(SDL_SetAudioStreamGain(Handle, value));
     }
 
-    /// <summary>
-    /// Adds audio data to the stream.
-    /// </summary>
-    /// <param name="data">The audio data to add.</param>
+    /// <summary>Adds audio bytes to the stream.</summary>
     public void PutData(ReadOnlySpan<byte> data)
     {
+        var handle = Handle;
+        if (data.IsEmpty) return;
         fixed (byte* ptr = data)
-        {
-            Check(SDL_PutAudioStreamData(Handle, ptr, data.Length));
-        }
+            Check(SDL_PutAudioStreamData(handle, ptr, data.Length));
     }
 
-    /// <summary>
-    /// Gets converted/resampled data from the stream.
-    /// </summary>
-    /// <param name="buffer">The buffer to fill with audio data.</param>
-    /// <returns>The number of bytes actually read.</returns>
+    /// <summary>Adds typed audio samples (for example <see cref="float"/> or <see cref="short"/>) to the stream.</summary>
+    public void PutData<T>(ReadOnlySpan<T> samples) where T : unmanaged =>
+        PutData(MemoryMarshal.AsBytes(samples));
+
+    /// <summary>Gets converted/resampled bytes from the stream. Returns bytes read.</summary>
     public int GetData(Span<byte> buffer)
     {
+        var handle = Handle;
+        if (buffer.IsEmpty) return 0;
         fixed (byte* ptr = buffer)
         {
-            var result = SDL_GetAudioStreamData(Handle, ptr, buffer.Length);
+            var result = SDL_GetAudioStreamData(handle, ptr, buffer.Length);
             if (result < 0) throw new SdlException();
             return result;
         }
     }
 
-    /// <summary>
-    /// Gets the number of converted/resampled bytes available for reading.
-    /// </summary>
+    /// <summary>Gets converted/resampled typed samples from the stream. Returns the number of elements read.</summary>
+    public int GetData<T>(Span<T> buffer) where T : unmanaged
+    {
+        var bytesRead = GetData(MemoryMarshal.AsBytes(buffer));
+        return bytesRead / sizeof(T);
+    }
+
+    /// <summary>Gets the number of converted/resampled bytes available for reading.</summary>
     public int Available
     {
         get
@@ -194,9 +201,7 @@ public sealed unsafe class AudioStream : IDisposable
         }
     }
 
-    /// <summary>
-    /// Gets the number of bytes currently queued as input.
-    /// </summary>
+    /// <summary>Gets the number of bytes currently queued as input.</summary>
     public int Queued
     {
         get
@@ -207,34 +212,22 @@ public sealed unsafe class AudioStream : IDisposable
         }
     }
 
-    /// <summary>
-    /// Flushes the stream — converts/resamples all buffered data immediately.
-    /// </summary>
+    /// <summary>Flushes the stream — converts/resamples all buffered data immediately.</summary>
     public void Flush() => Check(SDL_FlushAudioStream(Handle));
 
-    /// <summary>
-    /// Clears any pending data in the stream.
-    /// </summary>
+    /// <summary>Clears any pending data in the stream.</summary>
     public void Clear() => Check(SDL_ClearAudioStream(Handle));
 
-    /// <summary>
-    /// Unbinds this stream from its audio device.
-    /// </summary>
+    /// <summary>Unbinds this stream from its audio device.</summary>
     public void Unbind() => SDL_UnbindAudioStream(Handle);
 
-    /// <summary>
-    /// Pauses the audio device associated with this stream.
-    /// </summary>
+    /// <summary>Pauses the audio device associated with this stream.</summary>
     public void PauseDevice() => Check(SDL_PauseAudioStreamDevice(Handle));
 
-    /// <summary>
-    /// Resumes the audio device associated with this stream.
-    /// </summary>
+    /// <summary>Resumes the audio device associated with this stream.</summary>
     public void ResumeDevice() => Check(SDL_ResumeAudioStreamDevice(Handle));
 
-    /// <summary>
-    /// Gets whether the audio device associated with this stream is paused.
-    /// </summary>
+    /// <summary>Gets whether the audio device associated with this stream is paused.</summary>
     public bool IsDevicePaused => SDL_AudioStreamDevicePaused(Handle);
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -243,8 +236,8 @@ public sealed unsafe class AudioStream : IDisposable
         try
         {
             using var callbackScope = CallbackErrors.Enter();
-            var holder = (CallbackHolder)CallbackHandle.FromIntPtr((nint)userdata).Target!;
-            holder.Callback(holder.Stream, additionalAmount, totalAmount);
+            if (CallbackHandle.FromIntPtr((nint)userdata).Target is CallbackHolder holder)
+                holder.Callback(holder.Stream, additionalAmount, totalAmount);
         }
         catch (Exception error)
         {
@@ -253,83 +246,56 @@ public sealed unsafe class AudioStream : IDisposable
         }
     }
 
-    /// <summary>
-    /// Sets or clears (<c>null</c>) a callback that runs when the stream needs more data.
-    /// The callback runs on SDL's audio thread. Setting a new callback replaces any
-    /// previous one. See <see cref="AudioStreamDataCallback"/> for the threading contract.
-    /// </summary>
-    /// <param name="callback">The callback, or <c>null</c> to clear.</param>
-    public void SetGetCallback(AudioStreamDataCallback? callback) =>
-        SetCallback(callback, ref _getCallbackHandle, isGet: true);
+    /// <summary>Sets or clears (<c>null</c>) a callback invoked when the stream needs more data.</summary>
+    public void SetGetCallback(AudioStreamDataCallback? callback) => SetCallback(callback, isGet: true);
 
-    /// <summary>
-    /// Sets or clears (<c>null</c>) a callback that runs after data has been added to the stream.
-    /// The callback runs on SDL's audio thread. Setting a new callback replaces any
-    /// previous one. See <see cref="AudioStreamDataCallback"/> for the threading contract.
-    /// </summary>
-    /// <param name="callback">The callback, or <c>null</c> to clear.</param>
-    public void SetPutCallback(AudioStreamDataCallback? callback) =>
-        SetCallback(callback, ref _putCallbackHandle, isGet: false);
+    /// <summary>Sets or clears (<c>null</c>) a callback invoked after data has been added to the stream.</summary>
+    public void SetPutCallback(AudioStreamDataCallback? callback) => SetCallback(callback, isGet: false);
 
-    private void SetCallback(AudioStreamDataCallback? callback, ref CallbackHandle slot, bool isGet)
+    private void SetCallback(AudioStreamDataCallback? callback, bool isGet)
     {
         CallbackErrors.EnsureOutsideCallback();
         var stream = Handle;
-        var previous = slot;
+        var createdSlots = false;
+        var slots = Lifetime.GetOrCreateAttachment(() => { createdSlots = true; return new CallbackSlots(); });
+        if (createdSlots) Lifetime.AddCleanup(slots.Free);
 
-        if (callback == null)
+        CallbackHandle previous;
+        lock (slots.Sync)
         {
-            if (isGet)
+            previous = isGet ? slots.GetHandle : slots.PutHandle;
+            if (callback == null)
             {
-                Check(SDL_SetAudioStreamGetCallback(stream, null, null));
+                Check(isGet
+                    ? SDL_SetAudioStreamGetCallback(stream, null, null)
+                    : SDL_SetAudioStreamPutCallback(stream, null, null));
+                if (isGet) slots.GetHandle = default;
+                else slots.PutHandle = default;
             }
             else
             {
-                Check(SDL_SetAudioStreamPutCallback(stream, null, null));
+                var next = CallbackHandle.Alloc(new CallbackHolder(this, callback));
+                var ok = isGet
+                    ? SDL_SetAudioStreamGetCallback(stream, &DataCallback, (void*)CallbackHandle.ToIntPtr(next))
+                    : SDL_SetAudioStreamPutCallback(stream, &DataCallback, (void*)CallbackHandle.ToIntPtr(next));
+                if (!ok)
+                {
+                    next.Free();
+                    throw new SdlException();
+                }
+
+                if (isGet) slots.GetHandle = next;
+                else slots.PutHandle = next;
             }
-
-            slot = default;
-        }
-        else
-        {
-            var newHandle = CallbackHandle.Alloc(new CallbackHolder(this, callback));
-            var ok = isGet
-                ? SDL_SetAudioStreamGetCallback(stream, &DataCallback, (void*)CallbackHandle.ToIntPtr(newHandle))
-                : SDL_SetAudioStreamPutCallback(stream, &DataCallback, (void*)CallbackHandle.ToIntPtr(newHandle));
-
-            if (!ok)
-            {
-                newHandle.Free();
-                throw new SdlException();
-            }
-
-            slot = newHandle;
-
-            Lifetime.AddCleanup(newHandle.Free);
         }
 
-        if (previous.IsAllocated)
-        {
-            previous.Free();
-        }
+        previous.Free();
     }
 
-    /// <summary>
-    /// Locks the stream against its audio-thread callbacks and returns a scope that
-    /// unlocks on dispose. Use <c>using var _ = stream.Lock();</c> to guard access to
-    /// state shared with a get/put callback.
-    /// </summary>
-    /// <returns>A lock scope; dispose it to unlock.</returns>
-    public AudioStreamLock Lock()
-    {
-        return new AudioStreamLock(this);
-    }
+    /// <summary>Locks the stream against its audio-thread callbacks until the returned scope is disposed.</summary>
+    public AudioStreamLock Lock() => new(this);
 
-    /// <summary>
-    /// Gets the audio device this stream is currently bound to, or <c>null</c> if it is
-    /// unbound. The returned wrapper does not own the device; each access returns a new
-    /// wrapper and wrappers are not equal to each other.
-    /// </summary>
+    /// <summary>Gets the audio device this stream is currently bound to, or <c>null</c> if unbound.</summary>
     public AudioDevice? Device
     {
         get
@@ -339,14 +305,7 @@ public sealed unsafe class AudioStream : IDisposable
         }
     }
 
-    /// <summary>
-    /// Adds one buffer per channel of non-interleaved (planar) audio to the stream.
-    /// Each channel buffer holds <paramref name="numSamples"/> samples laid out per the
-    /// stream's source format.
-    /// </summary>
-    /// <param name="channels">One byte buffer per channel; all must be the same length.</param>
-    /// <param name="numSamples">The number of samples per channel.</param>
-    /// <exception cref="ArgumentException"><paramref name="channels"/> is empty.</exception>
+    /// <summary>Adds one buffer per channel of non-interleaved (planar) audio to the stream.</summary>
     public void PutPlanarData(byte[][] channels, int numSamples)
     {
         ArgumentNullException.ThrowIfNull(channels);
@@ -363,96 +322,92 @@ public sealed unsafe class AudioStream : IDisposable
         Span<nint> addresses = channels.Length <= 64 ? stackalloc nint[channels.Length] : new nint[channels.Length];
         fixed (nint* rawPointers = addresses)
         {
-        var pointers = (void**)rawPointers;
-        try
-        {
-            for (var i = 0; i < channels.Length; i++)
+            var pointers = (void**)rawPointers;
+            try
             {
-                handles[i] = GCHandle.Alloc(channels[i], GCHandleType.Pinned);
-                pointers[i] = (void*)handles[i].AddrOfPinnedObject();
-            }
+                for (var i = 0; i < channels.Length; i++)
+                {
+                    handles[i] = GCHandle.Alloc(channels[i], GCHandleType.Pinned);
+                    pointers[i] = (void*)handles[i].AddrOfPinnedObject();
+                }
 
-            Check(SDL_PutAudioStreamPlanarData(Handle, pointers, channels.Length, numSamples));
-        }
-        finally
-        {
-            foreach (var h in handles)
-            {
-                if (h.IsAllocated) h.Free();
+                Check(SDL_PutAudioStreamPlanarData(Handle, pointers, channels.Length, numSamples));
             }
-        }
+            finally
+            {
+                foreach (var h in handles)
+                {
+                    if (h.IsAllocated) h.Free();
+                }
+            }
         }
     }
 
     /// <summary>Gets the current input channel map, or <c>null</c> for the default order.</summary>
-    /// <returns>The channel map array, or <c>null</c>.</returns>
-    public int[]? GetInputChannelMap() => ReadChannelMap(SDL_GetAudioStreamInputChannelMap(Handle, out var count), count);
+    public int[]? GetInputChannelMap() =>
+        AudioSpec.ReadChannelMap(SDL_GetAudioStreamInputChannelMap(Handle, out var count), count);
 
     /// <summary>Gets the current output channel map, or <c>null</c> for the default order.</summary>
-    /// <returns>The channel map array, or <c>null</c>.</returns>
-    public int[]? GetOutputChannelMap() => ReadChannelMap(SDL_GetAudioStreamOutputChannelMap(Handle, out var count), count);
+    public int[]? GetOutputChannelMap() =>
+        AudioSpec.ReadChannelMap(SDL_GetAudioStreamOutputChannelMap(Handle, out var count), count);
 
     /// <summary>Sets the input channel map, or passes <c>null</c> to reset to the default order.</summary>
-    /// <param name="map">The channel map, or <c>null</c> to reset.</param>
-    public void SetInputChannelMap(int[]? map) => SetChannelMap(map, input: true);
+    public void SetInputChannelMap(int[]? map)
+    {
+        if (map is { Length: 0 }) throw new ArgumentException("Channel map cannot be empty; pass null to reset.", nameof(map));
+        SetChannelMap(map, map is null, input: true);
+    }
+
+    /// <summary>Sets the input channel map from a non-empty span.</summary>
+    public void SetInputChannelMap(ReadOnlySpan<int> map)
+    {
+        if (map.IsEmpty) throw new ArgumentException("Channel map cannot be empty; call ResetInputChannelMap() to reset.", nameof(map));
+        SetChannelMap(map, reset: false, input: true);
+    }
+
+    /// <summary>Resets the input channel map to the default channel order.</summary>
+    public void ResetInputChannelMap() => SetChannelMap(default, reset: true, input: true);
 
     /// <summary>Sets the output channel map, or passes <c>null</c> to reset to the default order.</summary>
-    /// <param name="map">The channel map, or <c>null</c> to reset.</param>
-    public void SetOutputChannelMap(int[]? map) => SetChannelMap(map, input: false);
-
-    private void SetChannelMap(int[]? map, bool input)
+    public void SetOutputChannelMap(int[]? map)
     {
+        if (map is { Length: 0 }) throw new ArgumentException("Channel map cannot be empty; pass null to reset.", nameof(map));
+        SetChannelMap(map, map is null, input: false);
+    }
+
+    /// <summary>Sets the output channel map from a non-empty span.</summary>
+    public void SetOutputChannelMap(ReadOnlySpan<int> map)
+    {
+        if (map.IsEmpty) throw new ArgumentException("Channel map cannot be empty; call ResetOutputChannelMap() to reset.", nameof(map));
+        SetChannelMap(map, reset: false, input: false);
+    }
+
+    /// <summary>Resets the output channel map to the default channel order.</summary>
+    public void ResetOutputChannelMap() => SetChannelMap(default, reset: true, input: false);
+
+    private void SetChannelMap(ReadOnlySpan<int> map, bool reset, bool input)
+    {
+        if (reset)
+        {
+            var handle = Handle;
+            Native.SDL_AudioSpec src, dst;
+            var count = SDL_GetAudioStreamFormat(handle, &src, &dst)
+                ? (input ? src.channels : dst.channels)
+                : 0;
+            Check(input
+                ? SDL_SetAudioStreamInputChannelMap(handle, null, count)
+                : SDL_SetAudioStreamOutputChannelMap(handle, null, count));
+            return;
+        }
+
         fixed (int* ptr = map)
         {
-            var count = map?.Length ?? 0;
-            var ok = input
-                ? SDL_SetAudioStreamInputChannelMap(Handle, ptr, count)
-                : SDL_SetAudioStreamOutputChannelMap(Handle, ptr, count);
-            Check(ok);
+            Check(input
+                ? SDL_SetAudioStreamInputChannelMap(Handle, ptr, map.Length)
+                : SDL_SetAudioStreamOutputChannelMap(Handle, ptr, map.Length));
         }
     }
 
-    private static int[]? ReadChannelMap(int* map, int count)
-    {
-        if (map == null) return null;
-        try
-        {
-            var result = new int[count];
-            new ReadOnlySpan<int>(map, count).CopyTo(result);
-            return result;
-        }
-        finally
-        {
-            SDL_free(map);
-        }
-    }
-
-    private static Native.SDL_AudioSpec ToNativeSpec(AudioSpec spec) =>
-        new()
-        {
-            format = (Native.SDL_AudioFormat)spec.Format,
-            channels = spec.Channels,
-            freq = spec.Frequency
-        };
-
-    private static AudioSpec FromNativeSpec(Native.SDL_AudioSpec spec) =>
-        new((AudioFormat)spec.format, spec.channels, spec.freq);
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (_ownsHandle && _handle != null)
-        {
-            Lifetime.Release(() =>
-            {
-                SDL_DestroyAudioStream(_handle);
-            });
-        }
-        _handle = null;
-
-        if (_getCallbackHandle.IsAllocated) _getCallbackHandle.Free();
-        if (_putCallbackHandle.IsAllocated) _putCallbackHandle.Free();
-    }
     private sealed class PendingAudio
     {
         internal System.Buffers.MemoryHandle Pin;
@@ -465,10 +420,12 @@ public sealed unsafe class AudioStream : IDisposable
             catch (Exception error) { Completion.TrySetException(error); }
         }
     }
-    /// <summary>Queues memory without copying it. Do not modify or dispose the memory until the returned task completes. Completion means SDL has released the memory, including when queued audio is cleared or the stream is destroyed.</summary>
+
+    /// <summary>Queues memory without copying it. Do not modify or dispose the memory until the returned task completes.</summary>
     public Task PutDataAsync(ReadOnlyMemory<byte> data)
     {
         var stream = Handle;
+        if (data.IsEmpty) return Task.CompletedTask;
         var state = new PendingAudio { Pin = data.Pin() };
         var registration = CallbackHandle.Alloc(state);
         try
@@ -478,6 +435,7 @@ public sealed unsafe class AudioStream : IDisposable
         }
         catch { state.Release(); registration.Free(); throw; }
     }
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void AudioDataComplete(void* data, void* buffer, int length)
     {
@@ -485,5 +443,26 @@ public sealed unsafe class AudioStream : IDisposable
         try { using var scope = CallbackErrors.Enter(); if (registration.Target is PendingAudio state) state.Release(); }
         catch (Exception error) { CallbackErrors.Capture(error); }
         finally { registration.Free(); }
+    }
+
+    /// <inheritdoc/>
+    public bool Equals(AudioStream? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is AudioStream other && Equals(other);
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+    /// <summary>Compares two audio stream wrappers by underlying native identity.</summary>
+    public static bool operator ==(AudioStream? left, AudioStream? right) => Equals(left, right);
+    /// <summary>Compares two audio stream wrappers by underlying native identity.</summary>
+    public static bool operator !=(AudioStream? left, AudioStream? right) => !Equals(left, right);
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_ownsHandle && _handle != null)
+        {
+            Lifetime.Release(() => SDL_DestroyAudioStream(_handle));
+        }
+        _handle = null;
     }
 }

@@ -64,6 +64,7 @@ HighLevelTests.Run(Check);
 OwnershipTests.Run(Check);
 HidStorageTests.Run(Check);
 ReviewSafetyTests.Run(Check);
+OverhaulRegressionTests.Run(Check);
 Console.WriteLine($"Managed checks: {checks - previousChecks}; total failures: {failures}.");
 return failures == 0 ? 0 : 1;
 

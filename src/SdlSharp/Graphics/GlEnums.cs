@@ -112,6 +112,9 @@ public enum GlProfile : uint
 [Flags]
 public enum GlContextFlags : uint
 {
+    /// <summary>No context flags.</summary>
+    None = 0,
+
     /// <summary>Create a debug context.</summary>
     Debug = (uint)Native.SDL_GLContextFlag.SDL_GL_CONTEXT_DEBUG_FLAG,
 

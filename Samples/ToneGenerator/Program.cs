@@ -21,12 +21,12 @@ const float frequency = 440.0f;
 const int sampleRate = 44100;
 const int durationMs = 2000;
 var totalSamples = sampleRate * durationMs / 1000;
-var buffer = new byte[totalSamples * sizeof(float)];
+var buffer = new float[totalSamples];
 
 FillSineWave(buffer, frequency, sampleRate);
 
 // Queue the audio data
-stream.PutData(buffer);
+stream.PutData<float>(buffer);
 Console.WriteLine($"  Queued: {stream.Queued} bytes");
 Console.WriteLine($"  Available: {stream.Available} bytes");
 
@@ -47,7 +47,7 @@ stream.FrequencyRatio = 2.0f;
 Console.WriteLine($"  FrequencyRatio: {stream.FrequencyRatio}");
 
 stream.Clear();
-stream.PutData(buffer);
+stream.PutData<float>(buffer);
 Thread.Sleep(1000);
 
 // Demonstrate half speed (sounds like 220 Hz, plays for 4 seconds but we cut it short)
@@ -55,7 +55,7 @@ Console.WriteLine("  Changing frequency ratio to 0.5 (half speed/pitch)...");
 stream.FrequencyRatio = 0.5f;
 
 stream.Clear();
-stream.PutData(buffer);
+stream.PutData<float>(buffer);
 Thread.Sleep(2000);
 
 // Demonstrate gain changes
@@ -63,7 +63,7 @@ Console.WriteLine();
 Console.WriteLine("  Fading out over 1 second...");
 stream.FrequencyRatio = 1.0f;
 stream.Clear();
-stream.PutData(buffer);
+stream.PutData<float>(buffer);
 for (var i = 10; i >= 0; i--)
 {
     stream.Gain = i / 10.0f;
@@ -77,9 +77,8 @@ Console.WriteLine($"  Device paused: {stream.IsDevicePaused}");
 Console.WriteLine();
 Console.WriteLine("Done.");
 
-static void FillSineWave(Span<byte> buffer, float frequency, int sampleRate)
+static void FillSineWave(Span<float> samples, float frequency, int sampleRate)
 {
-    var floats = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(buffer);
-    for (var i = 0; i < floats.Length; i++)
-        floats[i] = MathF.Sin(2.0f * MathF.PI * frequency * i / sampleRate);
+    for (var i = 0; i < samples.Length; i++)
+        samples[i] = MathF.Sin(2.0f * MathF.PI * frequency * i / sampleRate);
 }

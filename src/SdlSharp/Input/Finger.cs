@@ -4,4 +4,4 @@ namespace SdlSharp.Input;
 /// <summary>
 /// Data about a single touch finger.
 /// </summary>
-public readonly record struct Finger(long Id, float X, float Y, float Pressure);
+public readonly record struct Finger(ulong Id, float X, float Y, float Pressure);

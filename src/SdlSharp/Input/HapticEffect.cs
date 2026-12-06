@@ -105,12 +105,11 @@ public sealed unsafe class HapticEffect : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_id >= 0 && _deviceLifetime.IsAlive)
+        var id = Interlocked.Exchange(ref _id, -1);
+        if (id >= 0 && _deviceLifetime.IsAlive)
         {
             CallbackErrors.EnsureOutsideCallback();
-            SDL_DestroyHapticEffect(DeviceHandle, new Native.SDL_HapticEffectID(_id));
+            SDL_DestroyHapticEffect(DeviceHandle, new Native.SDL_HapticEffectID(id));
         }
-
-        _id = -1;
     }
 }

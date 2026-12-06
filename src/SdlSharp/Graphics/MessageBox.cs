@@ -47,11 +47,13 @@ public static unsafe class MessageBox
     /// <param name="parent">Optional parent window, or null for no parent.</param>
     public static void Show(MessageBoxType type, string title, string message, Window? parent = null)
     {
+        using var titleUtf8 = Utf8Scratch.Require(title, stackalloc byte[128], nameof(title));
+        using var messageUtf8 = Utf8Scratch.Require(message, stackalloc byte[256], nameof(message));
         Native.SDL_Window* windowPtr = parent != null ? parent.Handle : null;
         Check(SDL_ShowSimpleMessageBox(
             (Native.SDL_MessageBoxFlags)type,
-            ToUtf8(title),
-            ToUtf8(message),
+            titleUtf8.Span,
+            messageUtf8.Span,
             windowPtr));
     }
 
@@ -70,11 +72,12 @@ public static unsafe class MessageBox
         MessageBoxType type,
         string title,
         string message,
-        MessageBoxButton[] buttons,
+        ReadOnlySpan<MessageBoxButton> buttons,
         Window? parent = null,
         MessageBoxColorScheme? colorScheme = null)
     {
-        ArgumentNullException.ThrowIfNull(buttons);
+        using var titleUtf8 = Utf8Scratch.Require(title, stackalloc byte[128], nameof(title));
+        using var messageUtf8 = Utf8Scratch.Require(message, stackalloc byte[256], nameof(message));
 
         var textPins = new GCHandle[buttons.Length];
         var nativeButtons = new Native.SDL_MessageBoxButtonData[buttons.Length];
@@ -82,7 +85,7 @@ public static unsafe class MessageBox
         {
             for (var i = 0; i < buttons.Length; i++)
             {
-                var utf8 = ToUtf8(buttons[i].Text)!;
+                var utf8 = RequireUtf8(buttons[i].Text, nameof(buttons));
                 textPins[i] = GCHandle.Alloc(utf8, GCHandleType.Pinned);
                 nativeButtons[i] = new Native.SDL_MessageBoxButtonData
                 {
@@ -108,11 +111,9 @@ public static unsafe class MessageBox
                 schemePtr = &nativeScheme;
             }
 
-            var titleUtf8 = ToUtf8(title)!;
-            var messageUtf8 = ToUtf8(message)!;
             int buttonId;
-            fixed (byte* titlePtr = titleUtf8)
-            fixed (byte* messagePtr = messageUtf8)
+            fixed (byte* titlePtr = titleUtf8.Span)
+            fixed (byte* messagePtr = messageUtf8.Span)
             fixed (Native.SDL_MessageBoxButtonData* buttonsPtr = nativeButtons)
             {
                 var data = new Native.SDL_MessageBoxData

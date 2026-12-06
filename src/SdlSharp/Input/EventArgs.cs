@@ -34,12 +34,12 @@ public readonly record struct TextInputEventArgs(
 /// <param name="Y">Y coordinate relative to the window.</param>
 /// <param name="RelativeX">Relative X motion.</param>
 /// <param name="RelativeY">Relative Y motion.</param>
-/// <param name="ButtonState">Current button bitmask.</param>
+/// <param name="Buttons">Current button bitmask.</param>
 public readonly record struct MouseMotionEventArgs(
     uint WindowId,
     float X, float Y,
     float RelativeX, float RelativeY,
-    uint ButtonState);
+    MouseButtonMask Buttons);
 
 /// <summary>
 /// Event data for mouse button events.
@@ -75,10 +75,12 @@ public readonly record struct MouseWheelEventArgs(
 /// <summary>
 /// Event data for window events.
 /// </summary>
+/// <param name="Type">The specific window event type (e.g. <see cref="EventType.WindowResized"/>, <see cref="EventType.WindowCloseRequested"/>).</param>
 /// <param name="WindowId">The window ID.</param>
 /// <param name="Data1">Event-dependent data.</param>
 /// <param name="Data2">Event-dependent data.</param>
 public readonly record struct WindowEventArgs(
+    EventType Type,
     uint WindowId,
     int Data1, int Data2);
 
@@ -86,6 +88,12 @@ public readonly record struct WindowEventArgs(
 /// Event data for quit events.
 /// </summary>
 public readonly record struct QuitEventArgs;
+
+/// <summary>
+/// Event data for application/system lifecycle events (such as theme, locale, keymap, or backgrounding changes).
+/// </summary>
+/// <param name="Type">The specific application or system event type.</param>
+public readonly record struct SystemEventArgs(EventType Type);
 
 /// <summary>
 /// Event data for user-defined events (types at or above <see cref="EventType.User"/>).

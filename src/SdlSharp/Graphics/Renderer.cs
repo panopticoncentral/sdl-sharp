@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 using SdlSharp.Graphics.Gpu;
@@ -11,7 +12,7 @@ namespace SdlSharp.Graphics;
 /// <summary>
 /// A managed wrapper around an SDL 2D renderer (SDL_Renderer).
 /// </summary>
-public sealed unsafe class Renderer : IDisposable
+public sealed unsafe class Renderer : IDisposable, IEquatable<Renderer>
 {
     private readonly bool _ownsHandle;
     internal readonly NativeLifetime Lifetime;
@@ -390,7 +391,7 @@ public sealed unsafe class Renderer : IDisposable
     /// Draws a rectangle on the current rendering target at subpixel precision.
     /// </summary>
     /// <param name="rect">The destination rectangle, or <c>null</c> for the entire rendering target.</param>
-    public void DrawRect(FRectangle? rect)
+    public void DrawRect(FRectangle? rect = null)
     {
         if (rect is { } r)
         {
@@ -419,7 +420,7 @@ public sealed unsafe class Renderer : IDisposable
     /// Fills a rectangle on the current rendering target with the drawing color at subpixel precision.
     /// </summary>
     /// <param name="rect">The destination rectangle, or <c>null</c> for the entire rendering target.</param>
-    public void FillRect(FRectangle? rect)
+    public void FillRect(FRectangle? rect = null)
     {
         if (rect is { } r)
         {
@@ -450,8 +451,11 @@ public sealed unsafe class Renderer : IDisposable
     /// <param name="x">The x coordinate where the text will be drawn.</param>
     /// <param name="y">The y coordinate where the text will be drawn.</param>
     /// <param name="text">The text to draw.</param>
-    public void DrawDebugText(float x, float y, string text) =>
-        Check(SDL_RenderDebugText(Handle, x, y, ToUtf8(text)));
+    public void DrawDebugText(float x, float y, string text)
+    {
+        using var utf8 = Utf8Scratch.Require(text, stackalloc byte[256], nameof(text));
+        Check(SDL_RenderDebugText(Handle, x, y, utf8.Span));
+    }
 
     // --- Texture ---
 
@@ -489,7 +493,7 @@ public sealed unsafe class Renderer : IDisposable
     /// <param name="texture">The source texture.</param>
     /// <param name="src">The source rectangle, or <c>null</c> for the entire texture.</param>
     /// <param name="dst">The destination rectangle, or <c>null</c> for the entire rendering target.</param>
-    public void RenderTexture(Texture texture, FRectangle? src, FRectangle? dst)
+    public void RenderTexture(Texture texture, FRectangle? src = null, FRectangle? dst = null)
     {
         SDL_FRect nSrc;
         SDL_FRect nDst;
@@ -520,7 +524,7 @@ public sealed unsafe class Renderer : IDisposable
     /// <param name="angle">An angle in degrees that indicates the rotation that will be applied to dst, rotating it in a clockwise direction.</param>
     /// <param name="center">The point around which dst will be rotated, or <c>null</c> to rotate around the center.</param>
     /// <param name="flip">A flip mode value stating which flipping actions should be performed.</param>
-    public void RenderTextureRotated(Texture texture, FRectangle? src, FRectangle? dst, double angle, FPoint? center, FlipMode flip)
+    public void RenderTextureRotated(Texture texture, FRectangle? src = null, FRectangle? dst = null, double angle = 0.0, FPoint? center = null, FlipMode flip = FlipMode.None)
     {
         SDL_FRect nSrc;
         SDL_FRect nDst;
@@ -584,7 +588,7 @@ public sealed unsafe class Renderer : IDisposable
     /// <param name="src">The source rectangle, or <c>null</c> for the entire texture.</param>
     /// <param name="scale">The scale used to transform the source texture region.</param>
     /// <param name="dst">The destination rectangle, or <c>null</c> for the entire rendering target.</param>
-    public void RenderTextureTiled(Texture texture, FRectangle? src, float scale, FRectangle? dst)
+    public void RenderTextureTiled(Texture texture, FRectangle? src = null, float scale = 1.0f, FRectangle? dst = null)
     {
         SDL_FRect nSrc, nDst;
         var pSrc = (SDL_FRect*)null;
@@ -654,8 +658,10 @@ public sealed unsafe class Renderer : IDisposable
     /// <param name="texture">The texture to use, or <c>null</c> for untextured geometry.</param>
     /// <param name="vertices">The vertices to render.</param>
     /// <param name="indices">The indices into the vertex array, or an empty span for sequential rendering.</param>
-    public void RenderGeometry(Texture? texture, ReadOnlySpan<Vertex> vertices, ReadOnlySpan<int> indices)
+    public void RenderGeometry(Texture? texture, ReadOnlySpan<Vertex> vertices, ReadOnlySpan<int> indices = default)
     {
+        foreach (var index in indices)
+            if ((uint)index >= (uint)vertices.Length) throw new ArgumentOutOfRangeException(nameof(indices));
         fixed (Vertex* vPtr = vertices)
         fixed (int* iPtr = indices)
         {
@@ -673,33 +679,20 @@ public sealed unsafe class Renderer : IDisposable
     /// </summary>
     /// <param name="texture">The texture to use, or <c>null</c> for untextured geometry.</param>
     /// <param name="xy">The vertex positions, as (x, y) float pairs.</param>
-    /// <param name="xyStride">The number of bytes between the start of one (x, y) pair and the start of the next.
-    /// For a tightly-packed array of positions this is <c>2 * sizeof(float)</c> (8).</param>
+    /// <param name="xyStride">The number of bytes between the start of one (x, y) pair and the start of the next (0 repeats a single position).</param>
     /// <param name="colors">The vertex colors.</param>
-    /// <param name="colorStride">The number of bytes between the start of one color and the start of the next.
-    /// For a tightly-packed array of colors this is <c>4 * sizeof(float)</c> (16).</param>
+    /// <param name="colorStride">The number of bytes between the start of one color and the start of the next (0 repeats a single color across all vertices).</param>
     /// <param name="uv">The vertex texture coordinates, as normalized (u, v) float pairs.</param>
-    /// <param name="uvStride">The number of bytes between the start of one (u, v) pair and the start of the next.
-    /// For a tightly-packed array of texture coordinates this is <c>2 * sizeof(float)</c> (8).</param>
+    /// <param name="uvStride">The number of bytes between the start of one (u, v) pair and the start of the next (0 repeats a single coordinate).</param>
     /// <param name="vertexCount">The number of vertices.</param>
     /// <param name="indices">The indices into the vertex arrays, or an empty span for sequential rendering.</param>
-    /// <remarks>
-    /// The stride parameters allow the three attribute streams to point into a single interleaved
-    /// vertex buffer: pass spans starting at each attribute's first occurrence within the buffer and
-    /// set every stride to the size of your vertex struct. For example, for a vertex laid out as
-    /// (x, y, r, g, b, a, u, v) — 8 floats, 32 bytes — pass <paramref name="xy"/> starting at float
-    /// offset 0, <paramref name="uv"/> starting at float offset 6, <paramref name="colors"/> as the
-    /// slice starting at float offset 2 reinterpreted via
-    /// <see cref="System.Runtime.InteropServices.MemoryMarshal.Cast{TFrom,TTo}(ReadOnlySpan{TFrom})"/>,
-    /// and 32 for all three strides. For separate tightly-packed arrays, each stride is simply the
-    /// size of one element.
-    /// </remarks>
-    public void GeometryRaw(Texture? texture, ReadOnlySpan<float> xy, int xyStride, ReadOnlySpan<FColor> colors,
-        int colorStride, ReadOnlySpan<float> uv, int uvStride, int vertexCount, ReadOnlySpan<int> indices)
+    public void RenderGeometryRaw(Texture? texture, ReadOnlySpan<float> xy, int xyStride, ReadOnlySpan<FColor> colors,
+        int colorStride, ReadOnlySpan<float> uv, int uvStride, int vertexCount, ReadOnlySpan<int> indices = default)
     {
-        BufferBounds.Check(checked(xy.Length * sizeof(float)), vertexCount, 2 * sizeof(float), xyStride, nameof(xy));
-        BufferBounds.Check(checked(colors.Length * sizeof(FColor)), vertexCount, sizeof(FColor), colorStride, nameof(colors));
-        if (texture != null) BufferBounds.Check(checked(uv.Length * sizeof(float)), vertexCount, 2 * sizeof(float), uvStride, nameof(uv));
+        ArgumentOutOfRangeException.ThrowIfNegative(vertexCount);
+        ValidateGeometryStream(checked(xy.Length * sizeof(float)), vertexCount, 2 * sizeof(float), xyStride, nameof(xy));
+        ValidateGeometryStream(checked(colors.Length * sizeof(FColor)), vertexCount, sizeof(FColor), colorStride, nameof(colors));
+        if (texture != null) ValidateGeometryStream(checked(uv.Length * sizeof(float)), vertexCount, 2 * sizeof(float), uvStride, nameof(uv));
         foreach (var index in indices) if ((uint)index >= (uint)vertexCount) throw new ArgumentOutOfRangeException(nameof(indices));
         fixed (float* xyPtr = xy)
         fixed (FColor* colorPtr = colors)
@@ -717,6 +710,44 @@ public sealed unsafe class Renderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Renders a list of triangles from raw byte-addressed attribute streams (supporting arbitrary interleaved vertex strides).
+    /// </summary>
+    public void RenderGeometryRaw(Texture? texture, ReadOnlySpan<byte> xy, int xyStride, ReadOnlySpan<byte> colors,
+        int colorStride, ReadOnlySpan<byte> uv, int uvStride, int vertexCount, ReadOnlySpan<int> indices = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(vertexCount);
+        ValidateGeometryStream(xy.Length, vertexCount, 2 * sizeof(float), xyStride, nameof(xy));
+        ValidateGeometryStream(colors.Length, vertexCount, sizeof(FColor), colorStride, nameof(colors));
+        if (texture != null) ValidateGeometryStream(uv.Length, vertexCount, 2 * sizeof(float), uvStride, nameof(uv));
+        foreach (var index in indices) if ((uint)index >= (uint)vertexCount) throw new ArgumentOutOfRangeException(nameof(indices));
+        fixed (byte* xyPtr = xy)
+        fixed (byte* colorPtr = colors)
+        fixed (byte* uvPtr = uv)
+        fixed (int* indexPtr = indices)
+        {
+            Check(SDL_RenderGeometryRaw(Handle,
+                texture is { } t ? t.Handle : null,
+                (float*)xyPtr, xyStride,
+                (SDL_FColor*)colorPtr, colorStride,
+                (float*)uvPtr, uvStride,
+                vertexCount,
+                indices.Length > 0 ? indexPtr : null, indices.Length, sizeof(int)));
+        }
+    }
+
+    private static void ValidateGeometryStream(int byteLength, int vertexCount, int elementBytes, int stride, string name)
+    {
+        if (vertexCount == 0) return;
+        if (stride == 0)
+        {
+            if (byteLength < elementBytes)
+                throw new ArgumentException("The buffer is too short for a single attribute element.", name);
+            return;
+        }
+        BufferBounds.Check(byteLength, vertexCount, elementBytes, stride, name);
+    }
+
     // --- Read pixels / flush ---
 
     /// <summary>
@@ -724,7 +755,7 @@ public sealed unsafe class Renderer : IDisposable
     /// </summary>
     /// <param name="rect">The area to read, or <c>null</c> for the entire rendering target.</param>
     /// <returns>A new surface containing the pixel data.</returns>
-    public Surface ReadPixels(Rectangle? rect)
+    public Surface ReadPixels(Rectangle? rect = null)
     {
         if (rect is { } r)
         {
@@ -775,8 +806,11 @@ public sealed unsafe class Renderer : IDisposable
     /// is live — i.e. from within an <see cref="Application.RawEventFilter"/> callback (see the
     /// <see cref="RawEvent.Pointer"/> contract for the lifetime of that pointer).
     /// </param>
-    public void ConvertEventToRenderCoordinates(in RawEvent e) =>
+    public void ConvertEventToRenderCoordinates(in RawEvent e)
+    {
+        if (e.Pointer == 0) throw new ArgumentException("Raw event pointer is null.", nameof(e));
         Check(SDL_ConvertEventToRenderCoordinates(Handle, (SDL_Event*)e.Pointer));
+    }
 
     // --- Viewport / clipping ---
 
@@ -788,9 +822,9 @@ public sealed unsafe class Renderer : IDisposable
     {
         get
         {
+            if (!SDL_RenderViewportSet(Handle)) return null;
             Check(SDL_GetRenderViewport(Handle, out var rect));
-            // SDL returns an empty rect for "no viewport set" - check for that
-            return rect.w == 0 && rect.h == 0 ? null : Rectangle.FromNative(rect);
+            return Rectangle.FromNative(rect);
         }
         set
         {
@@ -970,26 +1004,6 @@ public sealed unsafe class Renderer : IDisposable
         set => Check(SDL_SetDefaultTextureScaleMode(Handle, (SDL_ScaleMode)value));
     }
 
-    private int _dependentCount;
-    private readonly Stack<IDisposable> _dependentLeases = new();
-    internal void ValidateDependentOwner() { _ = Handle; if (!_ownsHandle) throw new ArgumentException("Pass the original owning SDL wrapper; borrowed aliases cannot retain native lifetime."); }
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The lease is transferred to the returned scope or lifetime cleanup, which releases it exactly once.")]
-    internal void RetainDependent() { ValidateDependentOwner(); _dependentLeases.Push(Lifetime.Retain()); _dependentCount++; }
-    internal void ReleaseDependent() { _dependentLeases.Pop().Dispose(); _dependentCount--; }
-
-    /// <inheritdoc/>
-    public void Dispose()
-    {
-        if (_dependentCount != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
-        if (_ownsHandle && _handle != null)
-        {
-            Lifetime.Release(() =>
-            {
-                SDL_DestroyRenderer(_handle);
-            });
-        }
-        _handle = null;
-    }
     /// <summary>Gets the borrowed CAMetalLayer for this renderer. Valid only while the renderer remains alive.</summary>
     public nint MetalLayer => SDL_GetRenderMetalLayer(Handle);
     /// <summary>Gets the borrowed current Metal command encoder. Do not retain it across renderer operations.</summary>
@@ -1002,5 +1016,39 @@ public sealed unsafe class Renderer : IDisposable
         if (state != null && !ReferenceEquals(state.Renderer.Lifetime, Lifetime)) throw new ArgumentException("Render state belongs to a different renderer.", nameof(state));
         Check(SDL_SetGPURenderState(Handle, state == null ? null : state.Handle));
         Lifetime.Attachment = state;
+    }
+
+    private int _dependentCount;
+    internal void ValidateDependentOwner() { _ = Handle; if (!_ownsHandle) throw new ArgumentException("Pass the original owning SDL wrapper; borrowed aliases cannot retain native lifetime."); }
+    internal void RetainDependent() { ValidateDependentOwner(); Lifetime.AddLease(); Interlocked.Increment(ref _dependentCount); }
+    internal void ReleaseDependent() { Interlocked.Decrement(ref _dependentCount); Lifetime.RemoveLease(); }
+
+    /// <inheritdoc/>
+    public bool Equals(Renderer? other) => other is not null && ReferenceEquals(Lifetime, other.Lifetime);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is Renderer other && Equals(other);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(Lifetime);
+
+    /// <summary>Compares two renderer wrappers by underlying native identity.</summary>
+    public static bool operator ==(Renderer? left, Renderer? right) => Equals(left, right);
+
+    /// <summary>Compares two renderer wrappers by underlying native identity.</summary>
+    public static bool operator !=(Renderer? left, Renderer? right) => !Equals(left, right);
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (Volatile.Read(ref _dependentCount) != 0) throw new InvalidOperationException("Dispose dependent backends before this resource.");
+        if (_ownsHandle && _handle != null)
+        {
+            Lifetime.Release(() =>
+            {
+                SDL_DestroyRenderer(_handle);
+            });
+        }
+        _handle = null;
     }
 }
