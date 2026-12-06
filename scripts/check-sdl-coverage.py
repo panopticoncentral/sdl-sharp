@@ -106,7 +106,7 @@ hints = dict(re.findall(r'^#define (SDL_HINT_\w+)\s+"([^"\n]+)"',(a.headers/'SDL
 managed_hints = re.findall(r'public const string \w+ = "([^"\n]+)";', (ROOT/'src/SdlSharp/HintNames.cs').read_text())
 assert sorted(hints.values()) == sorted(managed_hints), 'Hint name constants drifted from SDL_hints.h'
 counts = dict(sorted(collections.Counter(r['status'] for r in rows).items()))
-result = {'sdlVersion':version,'redistVersion':'1.0.1','description':'Declared functions across supported and conditional platform headers; managed-reference means a call site, not a lifetime-safety guarantee. Inline helpers/compiler macros are not exports. Review findings are in SDL_REVIEW.md.','counts':counts,'headerDeclarationHashes':headers,'hintNames':hints,'functions':rows}
+result = {'sdlVersion':version,'redistVersion':'1.0.2','description':'Declared functions across supported and conditional platform headers; managed-reference means a call site, not a lifetime-safety guarantee. Inline helpers/compiler macros are not exports. Review findings are in SDL_REVIEW.md.','counts':counts,'headerDeclarationHashes':headers,'hintNames':hints,'functions':rows}
 path = ROOT/'audit/sdl3-coverage-3.4.18.json'
 encoded = json.dumps(result,indent=2)+'\n'
 if a.write: path.write_text(encoded)

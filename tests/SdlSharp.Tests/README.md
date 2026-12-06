@@ -11,7 +11,7 @@ python3 scripts/test-sdl.py --headers /path/to/SDL3-3.4.18/include
 dotnet tests/SdlSharp.ImGui.Tests/bin/Release/net10.0/SdlSharp.ImGui.Tests.dll
 ```
 
-Use the headers matching SdlSharp.Redist 1.0.1. The test script uses CMake when available, otherwise `CC` or `cc`. CMake chooses the configured native compiler on Windows; compile the probe for the same architecture as .NET. `--library /absolute/path/to/SDL3` selects a specific library. Otherwise tests use the package runtime asset on Windows/macOS or `libSDL3.so.0` on Linux.
+Use the headers matching SdlSharp.Redist 1.0.2. The test script uses CMake when available, otherwise `CC` or `cc`. CMake chooses the configured native compiler on Windows; compile the probe for the same architecture as .NET. `--library /absolute/path/to/SDL3` selects a specific library. Otherwise tests use the package runtime asset on Windows/macOS or `libSDL3.so.0` on Linux.
 
 The suite chooses dummy video/audio drivers and creates hidden dummy windows. Clipboard tests exercise SDL's dummy clipboard, not the desktop clipboard. No physical controller is needed: virtual joystick tests attach and detach their own test device. Camera-frame, tray-tree, and GPU command-state tests use deterministic lifetime fixtures without dereferencing fabricated native device handles. They complement real SDL surface, texture, audio, stream, property, callback, and event operations.
 

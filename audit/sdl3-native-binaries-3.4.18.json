@@ -1,16 +1,16 @@
 {
   "package": "SdlSharp.Redist",
-  "packageVersion": "1.0.1",
+  "packageVersion": "1.0.2",
   "binaries": [
     {
       "runtime": "osx-arm64",
-      "sha256": "87594d44368934f8c4059b4b8b9124fe3e17c3a8908827120dddc55597244056",
+      "sha256": "38818fd73f8f57a6268209bdd487e2e24ace280dab9f057db7adb67102b166d1",
       "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
       "checkedExports": 903
     },
     {
       "runtime": "osx-x64",
-      "sha256": "bfc8b670c37e416609dd27e319cb3f65cf5f98da3653f29e11b9ba2128046690",
+      "sha256": "af3958254fa0c75462f563c17de59dd20d745f35a41f7bc6a65b4ac91456bdee",
       "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
       "checkedExports": 903
     },

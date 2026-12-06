@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="SdlSharp.Redist" Version="1.0.1" />
+    <PackageReference Include="SdlSharp.Redist" Version="1.0.2" />
   </ItemGroup>
 
 </Project>

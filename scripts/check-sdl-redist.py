@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check every SDL binary in SdlSharp.Redist 1.0.1 for the bound exports and revision.
+"""Check every SDL binary in SdlSharp.Redist 1.0.2 for the bound exports and revision.
 
 On macOS, nm reads both Mach-O architectures; PE export tables are parsed directly.
 This does not execute foreign-platform binaries or claim cross-platform runtime tests.
