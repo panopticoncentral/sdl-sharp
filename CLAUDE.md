@@ -1,6 +1,6 @@
 # SdlSharp — SDL3 C# Wrapper
 
-Wrapping SDL 3.4.18 for C# on .NET 10.0, supplied by SdlSharp.Redist 1.0.1. Use the release headers from the redist SDK (or the matching upstream release) for coverage and ABI checks.
+Wrapping SDL 3.4.18 for C# on .NET 10.0, supplied by SdlSharp.Redist 1.0.2. Use the release headers from the redist SDK (or the matching upstream release) for coverage and ABI checks.
 
 ## Architecture Rules
 

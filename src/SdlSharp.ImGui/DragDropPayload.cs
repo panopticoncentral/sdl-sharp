@@ -36,7 +36,11 @@ public readonly unsafe struct DragDropPayload
     public string? DataType => !_view.IsValid ? null : Marshal.PtrToStringUTF8((nint)IGSharp_Payload_GetDataType(Handle));
 
     /// <summary>Checks whether the payload's type matches <paramref name="type"/>.</summary>
-    public bool IsDataType(string type) => _view.IsValid && IGSharp_Payload_IsDataType(Handle, ToUtf8(type));
+    public bool IsDataType(string type)
+    {
+        using var utf8 = Utf8Scratch.Require(type, stackalloc byte[128], nameof(type));
+        return _view.IsValid && IGSharp_Payload_IsDataType(Handle, utf8.Span);
+    }
 
     /// <summary>True while the user is hovering without releasing the mouse button yet.</summary>
     public bool IsPreview => _view.IsValid && IGSharp_Payload_IsPreview(Handle);

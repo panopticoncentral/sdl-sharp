@@ -2,7 +2,7 @@
 
 Updated November 13, 2026. SDL3 development is on `main`; the previous SDL2 implementation is maintained on `sdl2`.
 
-The core desktop facade is implemented against **SDL 3.4.18**, supplied by **SdlSharp.Redist 1.0.1**, on **.NET 10**. The managed ImGui facade targets **Dear ImGui 1.93.0 / ABI 1**, using **ImguiSharp.Redist 0.4.0-preview.3**. Implementation coverage is complete within the declared scope; cross-platform and hardware validation and managed release preparation remain.
+The core desktop facade is implemented against **SDL 3.4.18**, supplied by **SdlSharp.Redist 1.0.2**, on **.NET 10**. The managed ImGui facade targets **Dear ImGui 1.93.0 / ABI 1**, using **ImguiSharp.Redist 0.4.0-preview.4**. Implementation coverage is complete within the declared scope; cross-platform and hardware validation and managed release preparation remain.
 
 Architecture rules are in [CLAUDE.md](CLAUDE.md). Ownership contracts and API changes are in [SDL_REVIEW.md](SDL_REVIEW.md). The SDL [inventory](INVENTORY.md) and ImGui [inventory](src/SdlSharp.ImGui/INVENTORY.md) describe the API surface; the generated coverage manifests are authoritative for function accounting.
 

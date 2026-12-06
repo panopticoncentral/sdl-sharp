@@ -19,7 +19,7 @@ if result.returncode:
     raise SystemExit(result.stdout + result.stderr)
 bindings = Path(result.stdout.strip())
 if not result.stdout.strip() or not (bindings / 'Native.cs').is_file():
-    raise SystemExit('Restore SdlSharp.ImGui with ImguiSharp.Redist 0.4.0-preview.3 or later '
+    raise SystemExit('Restore SdlSharp.ImGui with ImguiSharp.Redist 0.4.0-preview.4 or later '
                      'before checking coverage (dotnet restore SdlSharp.slnx).')
 exports = set(re.findall(r'EntryPoint = "(IGSharp_\w+)"', (bindings / 'Native.cs').read_text()))
 references = {}

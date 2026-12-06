@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using static SdlSharp.Native.Common;
 using static SdlSharp.ImGui.Native;
 
 namespace SdlSharp.ImGui;
@@ -22,14 +21,19 @@ public readonly unsafe struct FontAtlas
     /// <summary>Deferred atlas texture reference, safe to record before GPU upload.</summary>
     public TextureReference TextureReference
     {
-        get { var value = IGSharp_FontAtlas_GetTexRef(Handle); if (value.Data != null) _ = SdlSharp.ImGui.Lifetime.Capture((nint)value.Data, Lifetime); return new(value); }
+        get { var value = IGSharp_FontAtlas_GetTexRef(Handle); if (value.Data != null) _ = SdlSharp.ImGui.Lifetime.Capture(value.Data, Lifetime); return new(value); }
     }
 
-    private void EnsureMutable() { Context.TryGetCurrent()?.CheckOutsideCallback(); if (IsLocked) throw new InvalidOperationException("The font atlas is locked during a frame."); }
+    private void EnsureMutable()
+    {
+        Context.TryGetCurrent()?.CheckOutsideCallback();
+        if (IsLocked) throw new InvalidOperationException("The font atlas is locked during a frame.");
+    }
+
     internal Font Wrap(IGSharp_Font* pointer)
     {
         if (pointer == null) throw new InvalidOperationException("ImGui could not load the font.");
-        return new(pointer, Lifetime.Capture((nint)pointer, Lifetime));
+        return new(pointer, Lifetime.Capture(pointer, Lifetime));
     }
 
     // --- Adding fonts ---
@@ -39,7 +43,7 @@ public readonly unsafe struct FontAtlas
     {
         EnsureMutable();
         if (config == null) return Wrap(IGSharp_FontAtlas_AddFontDefault(Handle, null));
-        using var scope = config.PrepareForAdd(Handle);
+        using var scope = config.PrepareForAdd();
         return scope.Finish(IGSharp_FontAtlas_AddFontDefault(Handle, scope.Handle), Lifetime);
     }
 
@@ -48,7 +52,7 @@ public readonly unsafe struct FontAtlas
     {
         EnsureMutable();
         if (config == null) return Wrap(IGSharp_FontAtlas_AddFontDefaultVector(Handle, null));
-        using var scope = config.PrepareForAdd(Handle);
+        using var scope = config.PrepareForAdd();
         return scope.Finish(IGSharp_FontAtlas_AddFontDefaultVector(Handle, scope.Handle), Lifetime);
     }
 
@@ -57,7 +61,7 @@ public readonly unsafe struct FontAtlas
     {
         EnsureMutable();
         if (config == null) return Wrap(IGSharp_FontAtlas_AddFontDefaultBitmap(Handle, null));
-        using var scope = config.PrepareForAdd(Handle);
+        using var scope = config.PrepareForAdd();
         return scope.Finish(IGSharp_FontAtlas_AddFontDefaultBitmap(Handle, scope.Handle), Lifetime);
     }
 
@@ -74,7 +78,8 @@ public readonly unsafe struct FontAtlas
     /// </summary>
     public Font AddFontFromMemoryTTF(ReadOnlySpan<byte> fontData, float sizePixels, FontConfig? config = null)
     {
-        if (!TryAddFontFromMemoryTTF(fontData, sizePixels, out var font, config)) throw new InvalidOperationException("ImGui could not load the font.");
+        if (!TryAddFontFromMemoryTTF(fontData, sizePixels, out var font, config))
+            throw new InvalidOperationException("ImGui could not load the font.");
         return font;
     }
 
@@ -96,17 +101,23 @@ public readonly unsafe struct FontAtlas
         return AddFontFromMemoryCompressedTTF(CompressedFont.DecodeBase85(compressedDataBase85), sizePixels, config, maximumDecompressedSize);
     }
 
-    /// <summary>Attempts to load a copied TTF/OTF buffer. Returns false for a rejected font.</summary>
+    /// <summary>Attempts to load a copied TTF/OTF buffer. Returns false for an empty or rejected font.</summary>
     public bool TryAddFontFromMemoryTTF(ReadOnlySpan<byte> data, float sizePixels, out Font font, FontConfig? config = null)
     {
         var handle = Handle;
-        if (IsLocked) throw new InvalidOperationException("Fonts cannot be added while the atlas is locked.");
+        EnsureMutable();
+        if (data.IsEmpty)
+        {
+            font = default;
+            return false;
+        }
         fixed (byte* pointer = data)
         {
-            using var scope = config?.PrepareForAdd(handle);
+            using var scope = config?.PrepareForAdd();
             var result = IGSharp_FontAtlas_AddFontFromMemoryTTFCopy(handle, pointer, data.Length, sizePixels, scope == null ? null : scope.Handle, null);
             if (result == null) { font = default; return false; }
-            font = scope == null ? Wrap(result) : scope.Finish(result, Lifetime); return true;
+            font = scope == null ? Wrap(result) : scope.Finish(result, Lifetime);
+            return true;
         }
     }
 
@@ -116,19 +127,28 @@ public readonly unsafe struct FontAtlas
     public int FontCount => IGSharp_FontAtlas_GetFontCount(Handle);
 
     /// <summary>Gets a font at the given index (0 to <see cref="FontCount"/> - 1).</summary>
-    public Font GetFont(int index) { ArgumentOutOfRangeException.ThrowIfNegative(index); ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, FontCount); return Wrap(IGSharp_FontAtlas_GetFont(Handle, index)); }
+    public Font GetFont(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, FontCount);
+        return Wrap(IGSharp_FontAtlas_GetFont(Handle, index));
+    }
 
     /// <summary>Removes a font from the atlas and releases its baked data.</summary>
     public void RemoveFont(Font font)
     {
         EnsureMutable();
-        var handle = Handle; var target = font.Handle;
-        if (IGSharp_Font_GetOwnerAtlas(target) != handle) throw new ArgumentException("The font belongs to another atlas.", nameof(font));
-        Lifetime.EnsureUnretained(); font.Lifetime.EnsureUnretained(); IGSharp_FontAtlas_RemoveFont(handle, target); font.Lifetime.Dispose();
+        var handle = Handle;
+        var target = font.Handle;
+        if (IGSharp_Font_GetOwnerAtlas(target) != handle)
+            throw new ArgumentException("The font belongs to another atlas.", nameof(font));
+        Lifetime.EnsureUnretained();
+        font.Lifetime.EnsureUnretained();
+        IGSharp_FontAtlas_RemoveFont(handle, target);
+        font.Lifetime.Dispose();
     }
 
     // --- Clearing / cache management ---
-
 
     /// <summary>Clears everything: fonts, input data, and baked texture data.</summary>
     public void Clear() { EnsureMutable(); Lifetime.EnsureUnretained(); IGSharp_FontAtlas_Clear(Handle); Lifetime.InvalidateChildren(); }
@@ -139,8 +159,10 @@ public readonly unsafe struct FontAtlas
     /// <summary>Clears source buffers and baked glyph data. Font identities remain, but cannot load new glyphs until new sources are added.</summary>
     public void ClearInputData()
     {
-        EnsureMutable(); Lifetime.EnsureUnretained();
-        var fonts = new Font[FontCount]; for (var i = 0; i < fonts.Length; i++) fonts[i] = GetFont(i);
+        EnsureMutable();
+        Lifetime.EnsureUnretained();
+        var fonts = new Font[FontCount];
+        for (var i = 0; i < fonts.Length; i++) fonts[i] = GetFont(i);
         IGSharp_FontAtlas_ClearInputData(Handle);
         foreach (var font in fonts) { font.Lifetime.InvalidateChildren(); font.Lifetime.ReleaseAttachments(); }
     }
@@ -148,7 +170,8 @@ public readonly unsafe struct FontAtlas
     /// <summary>Clears baked texture/glyph data; glyphs re-bake lazily on next use.</summary>
     public void ClearTexData()
     {
-        EnsureMutable(); Lifetime.EnsureUnretained();
+        EnsureMutable();
+        Lifetime.EnsureUnretained();
         if (RendererHasTextures) throw new InvalidOperationException("Dynamic atlases do not support ClearTexData. Use Clear instead.");
         IGSharp_FontAtlas_ClearTexData(Handle);
     }
@@ -278,7 +301,11 @@ public readonly unsafe struct FontAtlas
     /// The atlas texture and its CPU-side pixel data. The texture is created and updated by the
     /// renderer backend — see <see cref="TextureData"/> for lifetime caveats.
     /// </summary>
-    public TextureData GetTexData() { var pointer = IGSharp_FontAtlas_GetTexData(Handle); return new(pointer, pointer == null ? null : Lifetime.Capture((nint)pointer, Lifetime)); }
+    public TextureData GetTexData()
+    {
+        var pointer = IGSharp_FontAtlas_GetTexData(Handle);
+        return new(pointer, pointer == null ? null : Lifetime.Capture(pointer, Lifetime));
+    }
 
     /// <summary>
     /// Backend-specific identifier for the current atlas texture (SDL_GPU backend:

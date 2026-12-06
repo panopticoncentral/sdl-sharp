@@ -35,15 +35,25 @@ public static unsafe class PlatformIO
 
     private static readonly ConcurrentDictionary<nint, HandlerState> Handlers = new();
 
-    private static IDisposable RegisterOverride(string kind, Action restore)
+    private static IDisposable RegisterOverride(string kind, Action<bool> restore)
     {
-        var context = Context.Current; var state = GetCurrentState();
+        var context = Context.Current;
+        var state = GetCurrentState();
+        var generation = state.BackendGeneration;
         if (!state.Overrides.TryGetValue(kind, out var stack)) state.Overrides[kind] = stack = [];
-        var token = new object(); stack.Push(token);
-        var lifetime = new Lifetime(0, context, context.Lifetime, () => { restore(); stack.Pop(); });
+        var token = new object();
+        stack.Push(token);
+        Lifetime? lifetime = null;
+        lifetime = new Lifetime(0, context, context.Lifetime, () =>
+        {
+            restore(state.BackendGeneration == generation);
+            stack.Pop();
+            state.Registrations.Remove(lifetime!);
+        });
         state.Registrations.Add(lifetime);
-        return new CallbackOverride(context, lifetime, () => ReferenceEquals(stack.Peek(), token));
+        return new CallbackOverride(context, lifetime, () => stack.Count > 0 && ReferenceEquals(stack.Peek(), token));
     }
+
     private sealed class CallbackOverride(Context context, Lifetime lifetime, Func<bool> isTop) : IDisposable
     {
         public void Dispose()
@@ -51,9 +61,17 @@ public static unsafe class PlatformIO
             if (!lifetime.Alive) return;
             context.CheckAccess();
             if (!isTop()) throw new InvalidOperationException("Dispose callback overrides in reverse registration order.");
-            using var scope = context.Enter(); lifetime.Dispose();
+            using var scope = context.Enter();
+            lifetime.Dispose();
         }
     }
+
+    internal static void OnBackendShutdown(nint context)
+    {
+        if (Handlers.TryGetValue(context, out var state))
+            state.BackendGeneration++;
+    }
+
     /// <summary>Platform session date in ImGui's YYYYMMDD integer encoding; zero means unspecified.</summary>
     public static int SessionDate { get => IGSharp_PlatformIO_GetPlatformSessionDate(CurrentHandle); set => IGSharp_PlatformIO_SetPlatformSessionDate(CurrentHandle, value); }
 
@@ -91,7 +109,12 @@ public static unsafe class PlatformIO
     public static int TexturesCount => IGSharp_PlatformIO_GetTexturesCount(CurrentHandle);
 
     /// <summary>Gets a texture from the platform IO textures list (backend-managed; view is frame-transient).</summary>
-    public static TextureData GetTexture(int index) { ArgumentOutOfRangeException.ThrowIfNegative(index); ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, TexturesCount); return new(IGSharp_PlatformIO_GetTexture(CurrentHandle, index)); }
+    public static TextureData GetTexture(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, TexturesCount);
+        return new(IGSharp_PlatformIO_GetTexture(CurrentHandle, index));
+    }
 
     // --- Handler lifetime ---
 
@@ -102,10 +125,11 @@ public static unsafe class PlatformIO
     /// </summary>
     public static void ClearPlatformHandlers()
     {
-        if (Handlers.TryGetValue((nint)Context.Current.Handle, out var state))
-            foreach (var lifetime in state.Registrations.AsEnumerable().Reverse()) lifetime.Dispose();
+        var contextPtr = (nint)Context.Current.Handle;
+        if (Handlers.TryGetValue(contextPtr, out var state))
+            foreach (var lifetime in state.Registrations.ToArray().Reverse()) lifetime.Dispose();
         IGSharp_PlatformIO_ClearPlatformHandlers(CurrentHandle);
-        ReleaseContext((nint)IGSharp_GetCurrentContext());
+        ReleaseContext(contextPtr);
     }
 
     /// <summary>
@@ -126,38 +150,40 @@ public static unsafe class PlatformIO
     /// </summary>
     public static IDisposable SetClipboardHandlers(Func<string?>? getText, Action<string?>? setText)
     {
+        var pio = CurrentHandle;
         var savedState = GetCurrentState();
         var oldGetClipboardText = savedState.GetClipboardText;
         var oldSetClipboardText = savedState.SetClipboardText;
-        var oldPlatformGetClipboardTextFn = IGSharp_PlatformIO_GetPlatformGetClipboardTextFn(CurrentHandle);
-        var oldPlatformSetClipboardTextFn = IGSharp_PlatformIO_GetPlatformSetClipboardTextFn(CurrentHandle);
-        var oldPlatformClipboardUserData = IGSharp_PlatformIO_GetPlatformClipboardUserData(CurrentHandle);
+        var oldPlatformGetClipboardTextFn = IGSharp_PlatformIO_GetPlatformGetClipboardTextFn(pio);
+        var oldPlatformSetClipboardTextFn = IGSharp_PlatformIO_GetPlatformSetClipboardTextFn(pio);
+        var oldPlatformClipboardUserData = IGSharp_PlatformIO_GetPlatformClipboardUserData(pio);
 
-        var pio = CurrentHandle;
-        var state = GetCurrentState();
-        state.GetClipboardText = getText;
-        state.SetClipboardText = setText;
+        savedState.GetClipboardText = getText;
+        savedState.SetClipboardText = setText;
 
-        delegate* unmanaged[Cdecl]<IGSharp_Context*, byte*> getFn = null;
-        if (getText != null)
-        {
-            getFn = &GetClipboardTextThunk;
-        }
+        delegate* unmanaged[Cdecl]<IGSharp_Context*, byte*> getFn = getText != null ? &GetClipboardTextThunk : null;
         IGSharp_PlatformIO_SetPlatformGetClipboardTextFn(pio, getFn);
 
-        delegate* unmanaged[Cdecl]<IGSharp_Context*, byte*, void> setFn = null;
-        if (setText != null)
-        {
-            setFn = &SetClipboardTextThunk;
-        }
+        delegate* unmanaged[Cdecl]<IGSharp_Context*, byte*, void> setFn = setText != null ? &SetClipboardTextThunk : null;
         IGSharp_PlatformIO_SetPlatformSetClipboardTextFn(pio, setFn);
-        return RegisterOverride("SetClipboardHandlers", () =>
+
+        return RegisterOverride("SetClipboardHandlers", canRestoreNative =>
         {
             savedState.GetClipboardText = oldGetClipboardText;
             savedState.SetClipboardText = oldSetClipboardText;
-            IGSharp_PlatformIO_SetPlatformGetClipboardTextFn(CurrentHandle, oldPlatformGetClipboardTextFn);
-            IGSharp_PlatformIO_SetPlatformSetClipboardTextFn(CurrentHandle, oldPlatformSetClipboardTextFn);
-            IGSharp_PlatformIO_SetPlatformClipboardUserData(CurrentHandle, oldPlatformClipboardUserData);
+            var currentPio = CurrentHandle;
+            if (canRestoreNative)
+            {
+                IGSharp_PlatformIO_SetPlatformGetClipboardTextFn(currentPio, oldPlatformGetClipboardTextFn);
+                IGSharp_PlatformIO_SetPlatformSetClipboardTextFn(currentPio, oldPlatformSetClipboardTextFn);
+                IGSharp_PlatformIO_SetPlatformClipboardUserData(currentPio, oldPlatformClipboardUserData);
+            }
+            else
+            {
+                IGSharp_PlatformIO_SetPlatformGetClipboardTextFn(currentPio, oldGetClipboardText != null ? &GetClipboardTextThunk : null);
+                IGSharp_PlatformIO_SetPlatformSetClipboardTextFn(currentPio, oldSetClipboardText != null ? &SetClipboardTextThunk : null);
+                IGSharp_PlatformIO_SetPlatformClipboardUserData(currentPio, null);
+            }
         });
     }
 
@@ -185,7 +211,11 @@ public static unsafe class PlatformIO
     private static void SetClipboardTextThunk(IGSharp_Context* context, byte* text)
     {
         if (!Handlers.TryGetValue((nint)context, out var state)) return;
-        try { using var guard = Context.Current.EnterCallback(); state.SetClipboardText?.Invoke(Marshal.PtrToStringUTF8((nint)text)); }
+        try
+        {
+            using var guard = Context.Current.EnterCallback();
+            state.SetClipboardText?.Invoke(Marshal.PtrToStringUTF8((nint)text));
+        }
         catch (Exception ex) { ImGui.ReportUnhandledCallbackException(ex); }
     }
 
@@ -197,9 +227,7 @@ public static unsafe class PlatformIO
 
     private static HandlerState GetCurrentState()
     {
-        var context = (nint)IGSharp_GetCurrentContext();
-        if (context == 0)
-            throw new InvalidOperationException("No current ImGui context.");
+        var context = (nint)Context.Current.Handle;
         return Handlers.GetOrAdd(context, static _ => new HandlerState());
     }
 
@@ -207,6 +235,7 @@ public static unsafe class PlatformIO
     {
         public readonly List<Lifetime> Registrations = [];
         public readonly Dictionary<string, Stack<object>> Overrides = [];
+        public int BackendGeneration;
         public Func<string?>? GetClipboardText;
         public Action<string?>? SetClipboardText;
         public Func<string, bool>? OpenInShell;
@@ -229,23 +258,30 @@ public static unsafe class PlatformIO
     /// </summary>
     public static IDisposable SetOpenInShellHandler(Func<string, bool>? handler)
     {
+        var pio = CurrentHandle;
         var savedState = GetCurrentState();
         var oldOpenInShell = savedState.OpenInShell;
-        var oldPlatformOpenInShellFn = IGSharp_PlatformIO_GetPlatformOpenInShellFn(CurrentHandle);
-        var oldPlatformOpenInShellUserData = IGSharp_PlatformIO_GetPlatformOpenInShellUserData(CurrentHandle);
+        var oldPlatformOpenInShellFn = IGSharp_PlatformIO_GetPlatformOpenInShellFn(pio);
+        var oldPlatformOpenInShellUserData = IGSharp_PlatformIO_GetPlatformOpenInShellUserData(pio);
 
-        GetCurrentState().OpenInShell = handler;
-        delegate* unmanaged[Cdecl]<IGSharp_Context*, byte*, byte> fn = null;
-        if (handler != null)
-        {
-            fn = &OpenInShellThunk;
-        }
-        IGSharp_PlatformIO_SetPlatformOpenInShellFn(CurrentHandle, fn);
-        return RegisterOverride("SetOpenInShellHandler", () =>
+        savedState.OpenInShell = handler;
+        delegate* unmanaged[Cdecl]<IGSharp_Context*, byte*, byte> fn = handler != null ? &OpenInShellThunk : null;
+        IGSharp_PlatformIO_SetPlatformOpenInShellFn(pio, fn);
+
+        return RegisterOverride("SetOpenInShellHandler", canRestoreNative =>
         {
             savedState.OpenInShell = oldOpenInShell;
-            IGSharp_PlatformIO_SetPlatformOpenInShellFn(CurrentHandle, oldPlatformOpenInShellFn);
-            IGSharp_PlatformIO_SetPlatformOpenInShellUserData(CurrentHandle, oldPlatformOpenInShellUserData);
+            var currentPio = CurrentHandle;
+            if (canRestoreNative)
+            {
+                IGSharp_PlatformIO_SetPlatformOpenInShellFn(currentPio, oldPlatformOpenInShellFn);
+                IGSharp_PlatformIO_SetPlatformOpenInShellUserData(currentPio, oldPlatformOpenInShellUserData);
+            }
+            else
+            {
+                IGSharp_PlatformIO_SetPlatformOpenInShellFn(currentPio, oldOpenInShell != null ? &OpenInShellThunk : null);
+                IGSharp_PlatformIO_SetPlatformOpenInShellUserData(currentPio, null);
+            }
         });
     }
 
@@ -253,7 +289,11 @@ public static unsafe class PlatformIO
     private static byte OpenInShellThunk(IGSharp_Context* context, byte* path)
     {
         if (!Handlers.TryGetValue((nint)context, out var state) || state.OpenInShell == null) return 0;
-        try { using var guard = Context.Current.EnterCallback(); return state.OpenInShell(Marshal.PtrToStringUTF8((nint)path) ?? string.Empty) ? (byte)1 : (byte)0; }
+        try
+        {
+            using var guard = Context.Current.EnterCallback();
+            return state.OpenInShell(Marshal.PtrToStringUTF8((nint)path) ?? string.Empty) ? (byte)1 : (byte)0;
+        }
         catch (Exception ex)
         {
             ImGui.ReportUnhandledCallbackException(ex);
@@ -269,23 +309,30 @@ public static unsafe class PlatformIO
     /// </summary>
     public static IDisposable SetImeDataHandler(ImeDataHandler? handler)
     {
+        var pio = CurrentHandle;
         var savedState = GetCurrentState();
         var oldImeDataHandler = savedState.ImeDataHandler;
-        var oldPlatformSetImeDataFn = IGSharp_PlatformIO_GetPlatformSetImeDataFn(CurrentHandle);
-        var oldPlatformImeUserData = IGSharp_PlatformIO_GetPlatformImeUserData(CurrentHandle);
+        var oldPlatformSetImeDataFn = IGSharp_PlatformIO_GetPlatformSetImeDataFn(pio);
+        var oldPlatformImeUserData = IGSharp_PlatformIO_GetPlatformImeUserData(pio);
 
-        GetCurrentState().ImeDataHandler = handler;
-        delegate* unmanaged[Cdecl]<IGSharp_Context*, IGSharp_Viewport*, IGSharp_PlatformImeData*, void> fn = null;
-        if (handler != null)
-        {
-            fn = &SetImeDataThunk;
-        }
-        IGSharp_PlatformIO_SetPlatformSetImeDataFn(CurrentHandle, fn);
-        return RegisterOverride("SetImeDataHandler", () =>
+        savedState.ImeDataHandler = handler;
+        delegate* unmanaged[Cdecl]<IGSharp_Context*, IGSharp_Viewport*, IGSharp_PlatformImeData*, void> fn = handler != null ? &SetImeDataThunk : null;
+        IGSharp_PlatformIO_SetPlatformSetImeDataFn(pio, fn);
+
+        return RegisterOverride("SetImeDataHandler", canRestoreNative =>
         {
             savedState.ImeDataHandler = oldImeDataHandler;
-            IGSharp_PlatformIO_SetPlatformSetImeDataFn(CurrentHandle, oldPlatformSetImeDataFn);
-            IGSharp_PlatformIO_SetPlatformImeUserData(CurrentHandle, oldPlatformImeUserData);
+            var currentPio = CurrentHandle;
+            if (canRestoreNative)
+            {
+                IGSharp_PlatformIO_SetPlatformSetImeDataFn(currentPio, oldPlatformSetImeDataFn);
+                IGSharp_PlatformIO_SetPlatformImeUserData(currentPio, oldPlatformImeUserData);
+            }
+            else
+            {
+                IGSharp_PlatformIO_SetPlatformSetImeDataFn(currentPio, oldImeDataHandler != null ? &SetImeDataThunk : null);
+                IGSharp_PlatformIO_SetPlatformImeUserData(currentPio, null);
+            }
         });
     }
 

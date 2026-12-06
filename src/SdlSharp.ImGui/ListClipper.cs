@@ -23,7 +23,7 @@ public sealed unsafe class ListClipper : IDisposable
     {
         Context.Current.CheckCurrent();
         _handle = IGSharp_ListClipper_Create(); var pointer = (nint)_handle;
-        _lifetime = Lifetime.Own(pointer, () => IGSharp_ListClipper_Destroy((IGSharp_ListClipper*)pointer));
+        _lifetime = Lifetime.Own(_handle, () => IGSharp_ListClipper_Destroy((IGSharp_ListClipper*)pointer));
     }
 
     /// <summary>

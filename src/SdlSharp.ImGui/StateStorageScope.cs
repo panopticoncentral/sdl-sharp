@@ -24,7 +24,7 @@ public sealed unsafe class StateStorageScope : IDisposable
         _contextLease = _context.Lifetime.Retain();
         try
         {
-            _previousLease = Lifetime.Capture((nint)_previous).Retain();
+            _previousLease = Lifetime.Capture(_previous).Retain();
             try { _storageLease = storage.Lifetime.Retain(); }
             catch { _previousLease.Dispose(); throw; }
         }

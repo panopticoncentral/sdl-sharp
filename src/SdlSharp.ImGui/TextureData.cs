@@ -38,8 +38,8 @@ public readonly unsafe struct TextureData
     public byte[] CopyPixels() => GetPixelSpan().ToArray();
     internal TextureData(IGSharp_TextureData* handle, Lifetime? lifetime = null, bool? frame = null)
     {
-        lifetime ??= handle == null ? null : SdlSharp.ImGui.Lifetime.Capture((nint)handle,
-            Context.TryGetCurrent() is null ? null : SdlSharp.ImGui.Lifetime.Capture((nint)IGSharp_GetIO()->Fonts));
+        lifetime ??= handle == null ? null : SdlSharp.ImGui.Lifetime.Capture(handle,
+            Context.TryGetCurrent() is null ? null : SdlSharp.ImGui.Lifetime.Capture(IGSharp_GetIO()->Fonts));
         _view = new(handle, lifetime, frame ?? !(lifetime?.Owned ?? false));
     }
 

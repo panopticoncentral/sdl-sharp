@@ -16,7 +16,8 @@ public readonly unsafe struct Font
     internal IGSharp_Font* Handle => _view.Handle;
     internal Lifetime Lifetime => _view.Lifetime!;
 
-    internal Font(IGSharp_Font* handle, Lifetime? lifetime = null, bool? frame = null) => _view = new(handle, lifetime ?? (handle == null ? null : SdlSharp.ImGui.Lifetime.Capture((nint)handle, SdlSharp.ImGui.Lifetime.Capture((nint)IGSharp_Font_GetOwnerAtlas(handle)))), frame ?? false);
+    internal Font(IGSharp_Font* handle, Lifetime? lifetime = null, bool? frame = null) =>
+        _view = new(handle, lifetime ?? (handle == null ? null : SdlSharp.ImGui.Lifetime.Capture(handle, SdlSharp.ImGui.Lifetime.Capture(IGSharp_Font_GetOwnerAtlas(handle)))), frame ?? false);
 
     /// <summary>True if this handle refers to a valid font.</summary>
     public bool IsValid => _view.IsValid;
@@ -84,25 +85,25 @@ public readonly unsafe struct Font
     /// The returned view is transient — see <see cref="FontBaked"/>.
     /// </summary>
     public FontBaked GetFontBaked(float fontSize, float density = -1f)
-        { var pointer = IGSharp_Font_GetFontBaked(Handle, fontSize, density); return new(pointer, Lifetime.Capture((nint)pointer, Lifetime)); }
+    {
+        var pointer = IGSharp_Font_GetFontBaked(Handle, fontSize, density);
+        return new(pointer, Lifetime.Capture(pointer, Lifetime));
+    }
 
     /// <summary>
     /// Measures <paramref name="text"/> rendered with this font at <paramref name="size"/> pixels.
     /// <paramref name="maxWidth"/> stops measuring past that width; <paramref name="wrapWidth"/>
     /// &gt; 0 enables word wrapping at that width.
     /// </summary>
-    public Vec2 CalcTextSize(float size, string text, float maxWidth = float.MaxValue, float wrapWidth = 0f)
-    {
-        return CalcTextSize(size, text, out _, maxWidth, wrapWidth);
-    }
+    public Vec2 CalcTextSize(float size, string text, float maxWidth = float.MaxValue, float wrapWidth = 0f) =>
+        CalcTextSize(size, text, out _, maxWidth, wrapWidth);
 
     /// <summary>Measures text and returns the consumed prefix length in UTF-16 code units.</summary>
     public Vec2 CalcTextSize(float size, string text, out int charactersConsumed, float maxWidth = float.MaxValue, float wrapWidth = 0f)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        var utf8 = Encoding.UTF8.GetBytes(text);
-        var result = CalcTextSize(size, utf8, out var bytesConsumed, maxWidth, wrapWidth);
-        charactersConsumed = Encoding.UTF8.GetCharCount(utf8.AsSpan(0, bytesConsumed));
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
+        var result = CalcTextSize(size, utf8.Span, out var bytesConsumed, maxWidth, wrapWidth);
+        charactersConsumed = Encoding.UTF8.GetCharCount(utf8.Span[..bytesConsumed]);
         return result;
     }
 
@@ -121,17 +122,15 @@ public readonly unsafe struct Font
     /// </summary>
     public int CalcWordWrapPosition(float size, string text, float wrapWidth)
     {
-        var utf8 = ToUtf8Range(text);
-        fixed (byte* p = utf8)
-        {
-            var wrap = IGSharp_Font_CalcWordWrapPosition(Handle, size, new ReadOnlySpan<byte>(p, utf8.Length), wrapWidth);
-            var byteOffset = checked((int)wrap);
-            return Encoding.UTF8.GetCharCount(utf8, 0, byteOffset);
-        }
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
+        var wrap = IGSharp_Font_CalcWordWrapPosition(Handle, size, utf8.Span, wrapWidth);
+        var byteOffset = checked((int)wrap);
+        return Encoding.UTF8.GetCharCount(utf8.Span[..byteOffset]);
     }
 
     /// <summary>Makes <paramref name="from"/> render as <paramref name="to"/> (e.g. remap a missing character to a substitute).</summary>
     public void AddRemapCodepoint(char from, char to) => IGSharp_Font_AddRemapCodepoint(Handle, from, to);
+
     /// <summary>Maps a codepoint to a glyph index in a specified font source.</summary>
     public void AddRemapCodepointToGlyphIndex(char codepoint, int sourceIndex, int glyphIndex)
         => IGSharp_Font_AddRemapCodepointToGlyphIndex(Handle, codepoint, sourceIndex, glyphIndex);
@@ -143,10 +142,20 @@ public readonly unsafe struct Font
         var native = new IGSharp_Vec4(rectangle.X, rectangle.Y, rectangle.Z, rectangle.W);
         IGSharp_Font_RenderChar(Handle, list.MutableHandle, size, new(position.X, position.Y), color, character, clip.HasValue ? &native : null);
     }
+
     /// <summary>Renders an exact UTF-8 range with explicit clipping and optional wrapping.</summary>
     public void RenderText(DrawList list, float size, Vec2 position, uint color, Vec4 clip, ReadOnlySpan<byte> text, float wrapWidth = 0)
-    { fixed (byte* p = text) IGSharp_Font_RenderText(Handle, list.MutableHandle, size, new(position.X, position.Y), color, new(clip.X, clip.Y, clip.Z, clip.W), p, (nuint)text.Length, wrapWidth, 0); }
+    {
+        fixed (byte* p = text) IGSharp_Font_RenderText(Handle, list.MutableHandle, size, new(position.X, position.Y), color, new(clip.X, clip.Y, clip.Z, clip.W), p, (nuint)text.Length, wrapWidth, 0);
+    }
+
+    /// <summary>Renders a managed string with explicit clipping and optional wrapping.</summary>
+    public void RenderText(DrawList list, float size, Vec2 position, uint color, Vec4 clip, string text, float wrapWidth = 0)
+    {
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
+        RenderText(list, size, position, color, clip, utf8.Span, wrapWidth);
+    }
+
     /// <summary>Clears baked sizes and glyphs. Existing baked views expire.</summary>
     public void ClearOutputData() { Lifetime.EnsureUnretained(); IGSharp_Font_ClearOutputData(Handle); Lifetime.InvalidateChildren(); }
-
 }

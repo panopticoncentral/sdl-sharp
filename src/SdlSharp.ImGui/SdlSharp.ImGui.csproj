@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ImguiSharp.Redist" Version="0.4.0-preview.3" />
+    <PackageReference Include="ImguiSharp.Redist" Version="0.4.0-preview.4" />
   </ItemGroup>
 
 </Project>

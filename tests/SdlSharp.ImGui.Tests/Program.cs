@@ -95,6 +95,7 @@ unsafe
 }
 HighLevelTests.Run();
 ReviewSafetyTests.Run();
+OverhaulRegressionTests.Run();
 Console.WriteLine($"PASS: layouts, context isolation, span guards, callbacks, font lifetimes, drawing, cloning, reuse, disposal, and exports ({path})");
 // Keep the library loaded until process exit: generated P/Invokes cache its entry points.
 

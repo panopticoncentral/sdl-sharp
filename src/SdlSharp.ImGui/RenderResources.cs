@@ -10,10 +10,34 @@ internal static unsafe class DrawGeometry
     internal static DrawVertex[] CopyVertices(IGSharp_DrawList* list)
     {
         var count = IGSharp_DrawList_GetVtxBufferSize(list);
-        return new ReadOnlySpan<DrawVertex>(IGSharp_DrawList_GetVtxBufferData(list), count).ToArray();
+        return count == 0 ? [] : new ReadOnlySpan<DrawVertex>(IGSharp_DrawList_GetVtxBufferData(list), count).ToArray();
     }
+
+    internal static int CopyVertices(IGSharp_DrawList* list, Span<DrawVertex> destination)
+    {
+        var count = IGSharp_DrawList_GetVtxBufferSize(list);
+        if (count == 0) return 0;
+        if (destination.Length < count)
+            throw new ArgumentException($"Destination span is too small (need {count}, got {destination.Length}).", nameof(destination));
+        new ReadOnlySpan<DrawVertex>(IGSharp_DrawList_GetVtxBufferData(list), count).CopyTo(destination);
+        return count;
+    }
+
     internal static ushort[] CopyIndices(IGSharp_DrawList* list)
-        => new ReadOnlySpan<ushort>(IGSharp_DrawList_GetIdxBufferData(list), IGSharp_DrawList_GetIdxBufferSize(list)).ToArray();
+    {
+        var count = IGSharp_DrawList_GetIdxBufferSize(list);
+        return count == 0 ? [] : new ReadOnlySpan<ushort>(IGSharp_DrawList_GetIdxBufferData(list), count).ToArray();
+    }
+
+    internal static int CopyIndices(IGSharp_DrawList* list, Span<ushort> destination)
+    {
+        var count = IGSharp_DrawList_GetIdxBufferSize(list);
+        if (count == 0) return 0;
+        if (destination.Length < count)
+            throw new ArgumentException($"Destination span is too small (need {count}, got {destination.Length}).", nameof(destination));
+        new ReadOnlySpan<ushort>(IGSharp_DrawList_GetIdxBufferData(list), count).CopyTo(destination);
+        return count;
+    }
 }
 
 /// <summary>Owns CPU texture data for a custom renderer. GPU resources remain the renderer's responsibility.</summary>
@@ -28,9 +52,14 @@ public sealed unsafe class OwnedTextureData : IDisposable
         if (format is not TextureFormat.RGBA32 and not TextureFormat.Alpha8) throw new ArgumentOutOfRangeException(nameof(format));
         _ = checked(width * height * (format == TextureFormat.RGBA32 ? 4 : 1));
         _handle = IGSharp_TextureData_Create(); var pointer = (nint)_handle;
-        Lifetime = Lifetime.Own(pointer, () => IGSharp_TextureData_Destroy((IGSharp_TextureData*)pointer));
-        IGSharp_TextureData_AllocatePixels(_handle, (int)format, width, height);
-        Pixels.Clear();
+        Lifetime = Lifetime.Own(_handle, () => IGSharp_TextureData_Destroy((IGSharp_TextureData*)pointer));
+        try
+        {
+            IGSharp_TextureData_AllocatePixels(_handle, (int)format, width, height);
+            if (IGSharp_TextureData_GetPixels(_handle) == null) throw new OutOfMemoryException();
+            Pixels.Clear();
+        }
+        catch { Lifetime.Dispose(); throw; }
     }
     /// <summary>A guarded view of the texture.</summary>
     public TextureData Texture { get { Lifetime.Check(); return new(_handle, Lifetime, frame: false); } }
@@ -53,7 +82,7 @@ public sealed unsafe class TextureList : IDisposable
     public TextureList()
     {
         _handle = IGSharp_TextureList_Create(); var pointer = (nint)_handle;
-        Lifetime = Lifetime.Own(pointer, () => IGSharp_TextureList_Destroy((IGSharp_TextureList*)pointer));
+        Lifetime = Lifetime.Own(_handle, () => IGSharp_TextureList_Destroy((IGSharp_TextureList*)pointer));
         Lifetime.AddCleanup(ReleaseTextures);
     }
     /// <summary>Number of textures.</summary>
@@ -61,7 +90,7 @@ public sealed unsafe class TextureList : IDisposable
     /// <summary>Gets a guarded texture view.</summary>
     public TextureData this[int index]
     {
-        get { ArgumentOutOfRangeException.ThrowIfNegative(index); ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count); var pointer = IGSharp_TextureList_Get(Handle, index); var lifetime = SdlSharp.ImGui.Lifetime.Capture((nint)pointer); return new(pointer, lifetime, frame: !lifetime.Owned); }
+        get { ArgumentOutOfRangeException.ThrowIfNegative(index); ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count); var pointer = IGSharp_TextureList_Get(Handle, index); var lifetime = SdlSharp.ImGui.Lifetime.Capture(pointer); return new(pointer, lifetime, frame: !lifetime.Owned); }
     }
     /// <summary>Adds and retains a texture until Clear or disposal.</summary>
     public void Add(TextureData texture)
@@ -91,7 +120,7 @@ public sealed unsafe class OwnedDrawData : IDisposable
     public OwnedDrawData()
     {
         _handle = IGSharp_DrawData_Create(); var pointer = (nint)_handle;
-        Lifetime = Lifetime.Own(pointer, () => IGSharp_DrawData_Destroy((IGSharp_DrawData*)pointer));
+        Lifetime = Lifetime.Own(_handle, () => IGSharp_DrawData_Destroy((IGSharp_DrawData*)pointer));
         Lifetime.AddCleanup(ReleaseDependencies);
     }
     /// <summary>A borrowed view that remains valid until this owner is disposed or cleared.</summary>

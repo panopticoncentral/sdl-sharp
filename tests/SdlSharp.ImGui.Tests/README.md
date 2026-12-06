@@ -14,7 +14,7 @@ dotnet build tests/SdlSharp.ImGui.Tests/SdlSharp.ImGui.Tests.csproj -c Release \
 dotnet tests/SdlSharp.ImGui.Tests/bin/Release/net10.0/SdlSharp.ImGui.Tests.dll
 ```
 
-The public `ImguiSharp.Redist` 0.4.0-preview.3 package supplies the native runtime, generated C# contract, and CloneOutput fix. The commands above exercise ordinary NuGet resolution; no sibling checkout or binding regeneration is required.
+The public `ImguiSharp.Redist` 0.4.0-preview.4 package supplies the native runtime, generated C# contract, and CloneOutput fix. The commands above exercise ordinary NuGet resolution; no sibling checkout or binding regeneration is required.
 
 For a local native build, pass its absolute library path as the executable's optional argument. Place the matching SDL3 shared library next to it (`libSDL3.dylib`, `SDL3.dll`, or `libSDL3.so.0`). Explicit-path tests resolve **both** libraries from that directory. On macOS use a signed SDL3 binary, such as the one from SdlSharp.Redist. Use the updated native repository for debug validation, including its CloneOutput fix; test both Debug and Release configurations when changing native code.
 

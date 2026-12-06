@@ -555,6 +555,6 @@ public static unsafe class Style
         set => CurrentHandle->MenuItemRounding = value;
     }
 
-    private static int ColorIndex(Col value) { var index = (int)value; ArgumentOutOfRangeException.ThrowIfNegative(index); ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, (int)Col.COUNT); return index; }
+    private static int ColorIndex(Col value) => ImGui.ValidateColorIndex(value);
 
 }

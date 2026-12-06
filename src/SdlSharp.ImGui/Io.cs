@@ -14,6 +14,7 @@ public static unsafe class Io
     private static IGSharp_IO* CurrentHandle { get { Context.Current.CheckCurrent(); return IGSharp_GetIO(); } }
 
     private static readonly ConcurrentDictionary<nint, nint> IniFilenames = new();
+    private static readonly ConcurrentDictionary<nint, nint> LogFilenames = new();
 
     /// <summary>Default color editor options. Supply the complete desired flag combination.</summary>
     public static ColorEditFlags ConfigColorEditFlags
@@ -157,14 +158,39 @@ public static unsafe class Io
         set => CurrentHandle->BackendFlags = (int)value;
     }
 
+    /// <summary>Gets or sets the filename for saving/loading window layout. Set to null to disable persistence.</summary>
+    public static string? IniFilename
+    {
+        get => Marshal.PtrToStringUTF8((nint)CurrentHandle->IniFilename);
+        set => SetIniFilename(value);
+    }
+
+    /// <summary>Gets or sets the filename for logging output. Set to null to use the default.</summary>
+    public static string? LogFilename
+    {
+        get => Marshal.PtrToStringUTF8((nint)CurrentHandle->LogFilename);
+        set
+        {
+            var context = (nint)Context.Current.Handle;
+            var io = CurrentHandle;
+            var ptr = Marshal.StringToCoTaskMemUTF8(value);
+            io->LogFilename = (byte*)ptr;
+            if (LogFilenames.TryGetValue(context, out var previous) && previous != 0)
+                Marshal.FreeCoTaskMem(previous);
+            if (ptr == IntPtr.Zero)
+                LogFilenames.TryRemove(context, out _);
+            else
+                LogFilenames[context] = ptr;
+        }
+    }
+
     /// <summary>Sets the filename for saving/loading window layout. Pass null to disable persistence.</summary>
     public static void SetIniFilename(string? filename)
     {
-        var context = (nint)IGSharp_GetCurrentContext();
-        if (context == 0)
-            throw new InvalidOperationException("No current ImGui context.");
+        var context = (nint)Context.Current.Handle;
+        var io = CurrentHandle;
         var ptr = Marshal.StringToCoTaskMemUTF8(filename);
-        CurrentHandle->IniFilename = (byte*)ptr;
+        io->IniFilename = (byte*)ptr;
         if (IniFilenames.TryGetValue(context, out var previous) && previous != 0)
             Marshal.FreeCoTaskMem(previous);
         if (ptr == IntPtr.Zero)
@@ -177,6 +203,8 @@ public static unsafe class Io
     {
         if (IniFilenames.TryRemove(context, out var filename) && filename != 0)
             Marshal.FreeCoTaskMem(filename);
+        if (LogFilenames.TryRemove(context, out var logFilename) && logFilename != 0)
+            Marshal.FreeCoTaskMem(logFilename);
     }
 
     // --- Metrics (read-only) ---
@@ -242,7 +270,12 @@ public static unsafe class Io
     public static void AddMousePosEvent(float x, float y) => IGSharp_IO_AddMousePosEvent(CurrentHandle, x, y);
 
     /// <summary>Queue a mouse button down/up event.</summary>
-    public static void AddMouseButtonEvent(MouseButton button, bool down) => IGSharp_IO_AddMouseButtonEvent(CurrentHandle, (int)button, down);
+    public static void AddMouseButtonEvent(MouseButton button, bool down)
+    {
+        var index = (int)button;
+        if ((uint)index >= 5) throw new ArgumentOutOfRangeException(nameof(button));
+        IGSharp_IO_AddMouseButtonEvent(CurrentHandle, index, down);
+    }
 
     /// <summary>Queue a mouse wheel scroll event (vertical + horizontal).</summary>
     public static void AddMouseWheelEvent(float wheelX, float wheelY) => IGSharp_IO_AddMouseWheelEvent(CurrentHandle, wheelX, wheelY);
@@ -260,7 +293,11 @@ public static unsafe class Io
     public static void AddInputCharacterUTF16(ushort c) => IGSharp_IO_AddInputCharacterUTF16(CurrentHandle, c);
 
     /// <summary>Queue a UTF-8 string input.</summary>
-    public static void AddInputCharactersUTF8(string str) => IGSharp_IO_AddInputCharactersUTF8(CurrentHandle, ToUtf8(str));
+    public static void AddInputCharactersUTF8(string str)
+    {
+        using var utf8 = Utf8Scratch.Require(str, stackalloc byte[256], nameof(str));
+        IGSharp_IO_AddInputCharactersUTF8(CurrentHandle, utf8.Span);
+    }
 
     /// <summary>Enables or disables event acceptance. Pass false while the app is not focused to drop pending events.</summary>
     public static void SetAppAcceptingEvents(bool accepting) => IGSharp_IO_SetAppAcceptingEvents(CurrentHandle, accepting);

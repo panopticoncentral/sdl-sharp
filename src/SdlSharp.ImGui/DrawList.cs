@@ -15,14 +15,19 @@ namespace SdlSharp.ImGui;
 public readonly unsafe struct DrawList
 {
     private readonly NativeView<IGSharp_DrawList> _view;
+    private readonly bool _readOnly;
     internal IGSharp_DrawList* MutableHandle
     {
-        get { var pointer = _view.Handle; if (Lifetime.ReadOnly) throw new InvalidOperationException("Render snapshots cannot be edited."); return pointer; }
+        get { var pointer = _view.Handle; if (_readOnly || Lifetime.ReadOnly) throw new InvalidOperationException("Render snapshots cannot be edited."); return pointer; }
     }
     internal IGSharp_DrawList* Handle => _view.Handle;
     internal Lifetime Lifetime => _view.Lifetime!;
 
-    internal DrawList(IGSharp_DrawList* handle, Lifetime? lifetime = null, bool? frame = null) => _view = new(handle, lifetime, frame ?? true);
+    internal DrawList(IGSharp_DrawList* handle, Lifetime? lifetime = null, bool? frame = null, bool readOnly = false)
+    {
+        _view = new(handle, lifetime, frame ?? true);
+        _readOnly = readOnly;
+    }
 
     /// <summary>True if this handle refers to a valid draw list.</summary>
     public bool IsValid => _view.IsValid;
@@ -139,21 +144,28 @@ public readonly unsafe struct DrawList
 
     /// <summary>Draws text at the given position using the current font.</summary>
     public void AddText(Vec2 pos, uint col, string text)
-        => IGSharp_DrawList_AddText(MutableHandle, Reinterpret(pos), col, ToUtf8Range(text));
+    {
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
+        IGSharp_DrawList_AddText(MutableHandle, Reinterpret(pos), col, utf8.Span);
+    }
 
     /// <summary>
     /// Draws text with an explicit font and size. Pass 0 for <paramref name="wrapWidth"/> to disable wrapping.
     /// </summary>
     public void AddText(Font font, float fontSize, Vec2 pos, uint col, string text, float wrapWidth = 0f)
-        => IGSharp_DrawList_AddTextFont(MutableHandle, (IGSharp_Font*)font.Handle, fontSize, Reinterpret(pos), col, ToUtf8Range(text), wrapWidth, null);
+    {
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
+        IGSharp_DrawList_AddTextFont(MutableHandle, (IGSharp_Font*)font.Handle, fontSize, Reinterpret(pos), col, utf8.Span, wrapWidth, null);
+    }
 
     /// <summary>
     /// Draws text with an explicit font, size, and a fine (exact) CPU-side clip rectangle (minX, minY, maxX, maxY).
     /// </summary>
     public void AddText(Font font, float fontSize, Vec2 pos, uint col, string text, float wrapWidth, Vec4 cpuFineClipRect)
     {
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
         var clip = new IGSharp_Vec4(cpuFineClipRect.X, cpuFineClipRect.Y, cpuFineClipRect.Z, cpuFineClipRect.W);
-        IGSharp_DrawList_AddTextFont(MutableHandle, (IGSharp_Font*)font.Handle, fontSize, Reinterpret(pos), col, ToUtf8Range(text), wrapWidth, &clip);
+        IGSharp_DrawList_AddTextFont(MutableHandle, (IGSharp_Font*)font.Handle, fontSize, Reinterpret(pos), col, utf8.Span, wrapWidth, &clip);
     }
 
     /// <summary>Draws a cubic Bezier curve.</summary>
@@ -292,9 +304,13 @@ public readonly unsafe struct DrawList
     {
         ArgumentNullException.ThrowIfNull(callback);
         var native = MutableHandle;
-        var token = Interlocked.Increment(ref _nextCallback);
+        nint token;
         var registration = new CallbackRegistration(callback);
-        lock (CallbackSync) Callbacks.Add(token, registration);
+        lock (CallbackSync)
+        {
+            do { token = unchecked(++_nextCallback); } while (token == 0 || Callbacks.ContainsKey(token));
+            Callbacks.Add(token, registration);
+        }
         var release = new ReleaseAction(() => ReleaseCallback(token));
         RegisterResource(release);
         IGSharp_DrawList_AddCallback(native, ManagedCallback, (void*)token, 0);
@@ -311,8 +327,15 @@ public readonly unsafe struct DrawList
 
     /// <summary>Copies the current mesh vertices.</summary>
     public DrawVertex[] CopyVertices() => DrawGeometry.CopyVertices(Handle);
+
+    /// <summary>Copies the current mesh vertices into <paramref name="destination"/> and returns the number copied.</summary>
+    public int CopyVertices(Span<DrawVertex> destination) => DrawGeometry.CopyVertices(Handle, destination);
+
     /// <summary>Copies the current mesh indices.</summary>
     public ushort[] CopyIndices() => DrawGeometry.CopyIndices(Handle);
+
+    /// <summary>Copies the current mesh indices into <paramref name="destination"/> and returns the number copied.</summary>
+    public int CopyIndices(Span<ushort> destination) => DrawGeometry.CopyIndices(Handle, destination);
     // --- Geometry buffers (introspection) ---
 
     /// <summary>Number of draw commands in the command buffer.</summary>
@@ -368,17 +391,17 @@ public readonly unsafe struct DrawList
 
     // --- Callback plumbing ---
 
-    private static readonly object CallbackSync = new();
+    private static readonly Lock CallbackSync = new();
     private static readonly delegate* unmanaged[Cdecl]<IGSharp_DrawList*, IGSharp_DrawCmd*, void> ManagedCallback = &CallbackTrampoline;
-    private static long _nextCallback;
-    private static readonly Dictionary<long, CallbackRegistration> Callbacks = [];
+    private static nint _nextCallback;
+    private static readonly Dictionary<nint, CallbackRegistration> Callbacks = [];
     private static readonly Dictionary<nint, List<IDisposable>> FrameCallbacks = [];
     private sealed class CallbackRegistration(Action<DrawList, DrawCmd> callback)
     {
         internal readonly Action<DrawList, DrawCmd> Callback = callback;
         internal int References = 1;
     }
-    private static void ReleaseCallback(long token)
+    private static void ReleaseCallback(nint token)
     {
         lock (CallbackSync)
             if (Callbacks.TryGetValue(token, out var registration) && --registration.References == 0) Callbacks.Remove(token);
@@ -389,7 +412,7 @@ public readonly unsafe struct DrawList
         {
             var cmd = IGSharp_DrawList_GetCmd(list, i);
             if ((nint)IGSharp_DrawCmd_GetUserCallback(cmd) != (nint)ManagedCallback) continue;
-            var token = (long)IGSharp_DrawCmd_GetUserCallbackData(cmd);
+            var token = (nint)IGSharp_DrawCmd_GetUserCallbackData(cmd);
             lock (CallbackSync)
             {
                 if (!Callbacks.TryGetValue(token, out var registration)) throw new InvalidOperationException("The source callback expired.");
@@ -403,14 +426,19 @@ public readonly unsafe struct DrawList
     {
         try
         {
-            var token = (long)IGSharp_DrawCmd_GetUserCallbackData(cmd);
+            var token = (nint)IGSharp_DrawCmd_GetUserCallbackData(cmd);
             Action<DrawList, DrawCmd>? callback;
             lock (CallbackSync) callback = Callbacks.GetValueOrDefault(token)?.Callback;
             using var guard = Context.Current.EnterCallback();
-            var lifetime = SdlSharp.ImGui.Lifetime.Capture((nint)drawList);
+            var lifetime = SdlSharp.ImGui.Lifetime.Capture(drawList);
             using var lease = lifetime.Retain();
             var wasReadOnly = lifetime.ReadOnly; lifetime.ReadOnly = true;
-            try { callback?.Invoke(new DrawList(drawList, lifetime, frame: false), new DrawCmd(cmd, lifetime.IsSnapshot ? lifetime : null, textures: lifetime)); }
+            try
+            {
+                callback?.Invoke(
+                    new DrawList(drawList, lifetime, frame: !lifetime.IsSnapshot, readOnly: true),
+                    new DrawCmd(cmd, lifetime.IsSnapshot ? lifetime : null, textures: lifetime));
+            }
             finally { lifetime.ReadOnly = wasReadOnly; }
         }
         catch (Exception ex) { ImGui.ReportUnhandledCallbackException(ex); }

@@ -28,7 +28,7 @@ public sealed unsafe class SelectionBasicStorage : IDisposable
     public SelectionBasicStorage()
     {
         _handle = IGSharp_SelectionBasicStorage_Create(); var pointer = (nint)_handle;
-        _lifetime = Lifetime.Own(pointer, () => IGSharp_SelectionBasicStorage_Destroy((IGSharp_SelectionBasicStorage*)pointer));
+        _lifetime = Lifetime.Own(_handle, () => IGSharp_SelectionBasicStorage_Destroy((IGSharp_SelectionBasicStorage*)pointer));
         _lifetime.AddCleanup(() => _adapters.TryRemove(pointer, out _));
     }
 
@@ -167,7 +167,7 @@ public sealed unsafe class SelectionBasicStorage : IDisposable
     {
         if (!_adapters.TryGetValue((nint)self, out var state))
             return (uint)index;
-        try { using var guard = Context.TryGetCurrent()?.EnterCallback(); return state.Adapter(index); }
+        try { using var guard = Context.TryEnterCallback(); return state.Adapter(index); }
         catch (Exception ex)
         {
             state.Capture(ex);

@@ -12,7 +12,7 @@ public sealed unsafe class ClonedDrawList : IDisposable
     {
         _handle = IGSharp_DrawList_CloneOutput(source);
         var pointer = (nint)_handle;
-        Lifetime = Lifetime.Own(pointer, () => IGSharp_DrawList_Destroy((IGSharp_DrawList*)pointer));
+        Lifetime = Lifetime.Own(_handle, () => IGSharp_DrawList_Destroy((IGSharp_DrawList*)pointer));
         Lifetime.ReadOnly = true; Lifetime.IsSnapshot = true;
         try
         {
@@ -24,7 +24,7 @@ public sealed unsafe class ClonedDrawList : IDisposable
             var backend = ImGuiBackend.RetainCurrent(Lifetime); if (backend != null) Lifetime.AddCleanup(backend.Dispose);
             DrawList.RetainCallbacks(_handle, Lifetime);
             var dependencies = new HashSet<Lifetime> { ImGui.GetFontAtlas().Lifetime };
-            var sourceLifetime = SdlSharp.ImGui.Lifetime.Capture((nint)source);
+            var sourceLifetime = SdlSharp.ImGui.Lifetime.Capture(source);
             var texturePointers = new HashSet<nint>();
             for (var i = 0; i < IGSharp_DrawList_GetCmdBufferSize(_handle); i++)
             {
@@ -52,8 +52,15 @@ public sealed unsafe class ClonedDrawList : IDisposable
     }
     /// <summary>Copies the vertices into a managed array.</summary>
     public DrawVertex[] CopyVertices() => DrawGeometry.CopyVertices(Handle);
+
+    /// <summary>Copies the vertices into <paramref name="destination"/> and returns the number copied.</summary>
+    public int CopyVertices(Span<DrawVertex> destination) => DrawGeometry.CopyVertices(Handle, destination);
+
     /// <summary>Copies the indices into a managed array.</summary>
     public ushort[] CopyIndices() => DrawGeometry.CopyIndices(Handle);
+
+    /// <summary>Copies the indices into <paramref name="destination"/> and returns the number copied.</summary>
+    public int CopyIndices(Span<ushort> destination) => DrawGeometry.CopyIndices(Handle, destination);
     /// <summary>Invokes a retained managed callback; returns false for geometry and renderer-state commands.</summary>
     public bool TryInvokeCallback(int index) => DrawList.InvokeCallback(Handle, index);
     /// <summary>Creates a separate snapshot with scaled clipping.</summary>

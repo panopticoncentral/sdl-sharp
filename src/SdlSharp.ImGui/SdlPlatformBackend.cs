@@ -31,22 +31,42 @@ public sealed unsafe class SdlPlatformBackend : IDisposable
     private readonly Lifetime _lifetime;
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213", Justification = "Disposed by the shutdown action registered with the context-owned lifetime.")]
     private readonly PlatformGamepads _gamepads = new();
+
     private SdlPlatformBackend(Context context, Window window, GlContext? gl, Renderer? renderer)
     {
-        _context = context; window.RetainDependent(); gl?.RetainDependent(); renderer?.RetainDependent();
+        _context = context;
+        window.RetainDependent();
+        gl?.RetainDependent();
+        renderer?.RetainDependent();
         _lifetime = new(0, context, context.Lifetime, () =>
         {
-            Application.RawEventFilter -= OnRawEvent; IGSharp_ImplSDL3_Shutdown(); _gamepads.Dispose();
-            renderer?.ReleaseDependent(); gl?.ReleaseDependent(); window.ReleaseDependent();
+            Application.RawEventFilter -= OnRawEvent;
+            IGSharp_ImplSDL3_Shutdown();
+            PlatformIO.OnBackendShutdown((nint)context.Handle);
+            _gamepads.Dispose();
+            renderer?.ReleaseDependent();
+            gl?.ReleaseDependent();
+            window.ReleaseDependent();
         });
         Application.RawEventFilter += OnRawEvent;
     }
+
     /// <summary>Initializes the platform backend and retains the supplied SDL owners until shutdown.</summary>
     public static SdlPlatformBackend Init(Window window, PlatformRenderer kind = PlatformRenderer.Other, GlContext? glContext = null, Renderer? renderer = null)
     {
-        ArgumentNullException.ThrowIfNull(window); var context = Context.Current; context.CheckCurrent();
-        if (IGSharp_GetIO()->BackendPlatformUserData != null) throw new InvalidOperationException("This context already has a platform backend.");
-        window.ValidateDependentOwner(); glContext?.ValidateDependentOwner(); renderer?.ValidateDependentOwner();
+        ArgumentNullException.ThrowIfNull(window);
+        var context = Context.Current;
+        context.CheckCurrent();
+        if (IGSharp_GetIO()->BackendPlatformUserData != null)
+            throw new InvalidOperationException("This context already has a platform backend.");
+
+        var activeGl = kind == PlatformRenderer.OpenGL ? (glContext ?? throw new ArgumentNullException(nameof(glContext))) : null;
+        var activeRenderer = kind == PlatformRenderer.SdlRenderer ? (renderer ?? throw new ArgumentNullException(nameof(renderer))) : null;
+
+        window.ValidateDependentOwner();
+        activeGl?.ValidateDependentOwner();
+        activeRenderer?.ValidateDependentOwner();
+
         var handle = window.Handle;
         var ok = kind switch
         {
@@ -54,42 +74,67 @@ public sealed unsafe class SdlPlatformBackend : IDisposable
             PlatformRenderer.Vulkan => IGSharp_ImplSDL3_InitForVulkan(handle),
             PlatformRenderer.Metal => IGSharp_ImplSDL3_InitForMetal(handle),
             PlatformRenderer.Direct3D => IGSharp_ImplSDL3_InitForD3D(handle),
-            PlatformRenderer.OpenGL => IGSharp_ImplSDL3_InitForOpenGL(handle, (glContext ?? throw new ArgumentNullException(nameof(glContext))).Handle),
-            PlatformRenderer.SdlRenderer => IGSharp_ImplSDL3_InitForSDLRenderer(handle, (renderer ?? throw new ArgumentNullException(nameof(renderer))).Handle),
+            PlatformRenderer.OpenGL => IGSharp_ImplSDL3_InitForOpenGL(handle, activeGl!.Handle),
+            PlatformRenderer.SdlRenderer => IGSharp_ImplSDL3_InitForSDLRenderer(handle, activeRenderer!.Handle),
             PlatformRenderer.SdlGpu => IGSharp_ImplSDL3_InitForSDLGPU(handle),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         if (!ok) throw new InvalidOperationException("SDL platform initialization failed.");
-        return new(context, window, glContext, renderer);
+        return new(context, window, activeGl, activeRenderer);
     }
+
     /// <summary>Updates platform IO, then starts an ImGui frame. Update the custom renderer first.</summary>
     public void NewFrame() { _lifetime.Check(); IGSharp_ImplSDL3_NewFrame(); _context.NewFrame(); }
+
     /// <summary>Selects automatic or manually supplied gamepads; manual owners are retained until replacement or shutdown.</summary>
-    public void SetGamepadMode(ImplSDL3_GamepadMode mode, params Gamepad[] gamepads) { _lifetime.Check(); _gamepads.Set(mode, gamepads); }
+    public void SetGamepadMode(ImplSDL3_GamepadMode mode, params ReadOnlySpan<Gamepad> gamepads) { _lifetime.Check(); _gamepads.Set(mode, gamepads); }
+
     /// <summary>Controls platform mouse capture.</summary>
     public void SetMouseCaptureMode(ImplSDL3_MouseCaptureMode mode) { _lifetime.Check(); IGSharp_ImplSDL3_SetMouseCaptureMode((int)mode); }
+
     private void OnRawEvent(in RawEvent e)
     {
         if (!_lifetime.Alive) return;
-        using var scope = _context.Enter(); IGSharp_ImplSDL3_ProcessEvent((SDL_Event*)e.Pointer);
+        using var scope = _context.Enter();
+        IGSharp_ImplSDL3_ProcessEvent((SDL_Event*)e.Pointer);
     }
+
     /// <summary>Unhooks events and shuts down the platform backend in its owning context.</summary>
-    public void Dispose() { if (!_lifetime.Alive) return; using var scope = _context.Enter(); _lifetime.Dispose(); }
+    public void Dispose()
+    {
+        if (!_lifetime.Alive) return;
+        using var scope = _context.Enter();
+        _lifetime.Dispose();
+    }
 }
 
 internal sealed unsafe class PlatformGamepads : IDisposable
 {
     private Gamepad[] _gamepads = [];
-    internal void Set(ImplSDL3_GamepadMode mode, Gamepad[] gamepads)
+
+    internal void Set(ImplSDL3_GamepadMode mode, ReadOnlySpan<Gamepad> gamepads)
     {
-        ArgumentNullException.ThrowIfNull(gamepads);
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
-        if (mode != ImplSDL3_GamepadMode.Manual && gamepads.Length != 0) throw new ArgumentException("Automatic mode does not accept a manual gamepad list.", nameof(gamepads));
+        if (mode != ImplSDL3_GamepadMode.Manual && !gamepads.IsEmpty)
+            throw new ArgumentException("Automatic mode does not accept a manual gamepad list.", nameof(gamepads));
+
         var pointers = new nint[gamepads.Length];
-        for (var i = 0; i < gamepads.Length; i++) { ArgumentNullException.ThrowIfNull(gamepads[i]); gamepads[i].ValidateDependentOwner(); pointers[i] = (nint)gamepads[i].Handle; }
-        var retained = gamepads.ToArray(); foreach (var gamepad in retained) gamepad.RetainDependent();
+        for (var i = 0; i < gamepads.Length; i++)
+        {
+            ArgumentNullException.ThrowIfNull(gamepads[i]);
+            gamepads[i].ValidateDependentOwner();
+            pointers[i] = (nint)gamepads[i].Handle;
+        }
+        var retained = gamepads.ToArray();
+        foreach (var gamepad in retained) gamepad.RetainDependent();
         fixed (nint* pointer = pointers) IGSharp_ImplSDL3_SetGamepadMode((int)mode, (SDL_Gamepad**)pointer, pointers.Length);
-        Dispose(); _gamepads = retained;
+        Dispose();
+        _gamepads = retained;
     }
-    public void Dispose() { foreach (var gamepad in _gamepads) gamepad.ReleaseDependent(); _gamepads = []; }
+
+    public void Dispose()
+    {
+        foreach (var gamepad in _gamepads) gamepad.ReleaseDependent();
+        _gamepads = [];
+    }
 }

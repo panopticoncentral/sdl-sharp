@@ -29,7 +29,7 @@ public sealed unsafe class SelectionExternalStorage : IDisposable
     public SelectionExternalStorage()
     {
         _handle = IGSharp_SelectionExternalStorage_Create(); var pointer = (nint)_handle;
-        _lifetime = Lifetime.Own(pointer, () => IGSharp_SelectionExternalStorage_Destroy((IGSharp_SelectionExternalStorage*)pointer));
+        _lifetime = Lifetime.Own(_handle, () => IGSharp_SelectionExternalStorage_Destroy((IGSharp_SelectionExternalStorage*)pointer));
         _lifetime.AddCleanup(() => _adapters.TryRemove(pointer, out _));
     }
 
@@ -86,7 +86,7 @@ public sealed unsafe class SelectionExternalStorage : IDisposable
     private static void SetItemSelectedThunk(IGSharp_SelectionExternalStorage* self, int index, byte selected)
     {
         if (!_adapters.TryGetValue((nint)self, out var state)) return;
-        try { using var guard = Context.TryGetCurrent()?.EnterCallback(); state.Adapter(index, selected != 0); }
+        try { using var guard = Context.TryEnterCallback(); state.Adapter(index, selected != 0); }
         catch (Exception ex) { state.Capture(ex); }
     }
 

@@ -35,7 +35,7 @@ public sealed unsafe class DrawListSplitter : IDisposable
     {
         Context.Current.CheckCurrent();
         _handle = IGSharp_DrawListSplitter_Create(); var pointer = (nint)_handle;
-        _lifetime = Lifetime.Own(pointer, () => IGSharp_DrawListSplitter_Destroy((IGSharp_DrawListSplitter*)pointer));
+        _lifetime = Lifetime.Own(_handle, () => IGSharp_DrawListSplitter_Destroy((IGSharp_DrawListSplitter*)pointer));
         _lifetime.AddCleanup(ReleaseList);
     }
 

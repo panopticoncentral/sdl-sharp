@@ -93,7 +93,10 @@ public readonly unsafe ref struct InputTextCallbackData
 
     /// <summary>Inserts a managed string (encoded as UTF-8) at <paramref name="pos"/>.</summary>
     public void InsertChars(int pos, string text)
-        { ArgumentNullException.ThrowIfNull(text); InsertChars(pos, ToUtf8Range(text)); }
+    {
+        using var utf8 = Utf8Scratch.RequireRange(text, stackalloc byte[256], nameof(text));
+        InsertChars(pos, utf8.Span);
+    }
 
     private void ValidatePosition(int position) { ArgumentOutOfRangeException.ThrowIfNegative(position); ArgumentOutOfRangeException.ThrowIfGreaterThan(position, BufTextLen); }
     /// <summary>The owning managed context.</summary>

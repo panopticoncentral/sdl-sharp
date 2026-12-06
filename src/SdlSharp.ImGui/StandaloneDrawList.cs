@@ -16,7 +16,7 @@ public sealed unsafe class StandaloneDrawList : IDisposable
     {
         _frame = IGSharp_GetFrameCount();
         _handle = handle; var pointer = (nint)handle;
-        _lifetime = Lifetime.Own(pointer, () => IGSharp_DrawList_Destroy((IGSharp_DrawList*)pointer));
+        _lifetime = Lifetime.Own(handle, () => IGSharp_DrawList_Destroy((IGSharp_DrawList*)pointer));
     }
 
     private IGSharp_DrawList* Handle

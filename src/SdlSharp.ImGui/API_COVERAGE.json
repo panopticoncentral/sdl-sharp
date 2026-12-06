@@ -1,82 +1,82 @@
 {
   "IGSharp_AcceptDragDropPayload": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_AlignTextToFramePadding": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_ArrowButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Begin": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_BeginChild": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_BeginChildID": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_BeginCombo": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginDisabled": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_BeginDragDropSource": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_BeginDragDropTarget": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_BeginGroup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_BeginItemTooltip": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginListBox": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginMainMenuBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginMenu": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginMenuBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginMultiSelect": {
@@ -86,162 +86,162 @@
   },
   "IGSharp_BeginPopup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginPopupContextItem": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginPopupContextVoid": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginPopupContextWindow": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginPopupModal": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginTabBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginTabItem": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BeginTable": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_BeginTooltip": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Bullet": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_BulletText": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Button": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_CalcItemWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_CalcTextSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_Checkbox": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_CheckboxFlags": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_CheckboxFlagsUInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_CloseCurrentPopup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_CollapsingHeader": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_CollapsingHeaderClosable": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ColorButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_ColorConvertFloat4ToU32": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_ColorConvertHSVtoRGB": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_ColorConvertRGBtoHSV": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_ColorConvertU32ToFloat4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_ColorEdit3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_ColorEdit4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_ColorPicker3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_ColorPicker4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_Columns": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_Combo": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ComboCallback": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ComboStr": {
@@ -282,62 +282,62 @@
   },
   "IGSharp_DragFloat": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragFloat2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragFloat3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragFloat4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragFloatRange2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragInt2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragInt3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragInt4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragIntRange2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragScalar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DragScalarN": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_DrawCmd_GetClipRect": {
@@ -914,37 +914,37 @@
   },
   "IGSharp_Dummy": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_End": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_EndChild": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_EndCombo": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndDisabled": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_EndDragDropSource": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_EndDragDropTarget": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_EndFrame": {
@@ -954,27 +954,27 @@
   },
   "IGSharp_EndGroup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_EndListBox": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndMainMenuBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndMenu": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndMenuBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndMultiSelect": {
@@ -984,27 +984,27 @@
   },
   "IGSharp_EndPopup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndTabBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndTabItem": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_EndTable": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_EndTooltip": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_FontAtlas_AddCustomRect": {
@@ -1796,81 +1796,78 @@
   },
   "IGSharp_GetColorU32": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_GetColorU32Packed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_GetColorU32Vec4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_GetColumnIndex": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_GetColumnOffset": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_GetColumnWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_GetColumnsCount": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_GetContentRegionAvail": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetCurrentContext": {
     "implementation": [
-      "Context.cs",
       "ImGui.cs",
-      "Io.cs",
-      "PlatformIO.cs",
       "StandaloneDrawList.cs"
     ]
   },
   "IGSharp_GetCursorPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetCursorPosX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetCursorPosY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetCursorScreenPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetCursorStartPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetDragDropPayload": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetDrawData": {
@@ -1918,32 +1915,34 @@
       "DrawListSplitter.cs",
       "ImGui.cs",
       "Lifetime.cs",
-      "StandaloneDrawList.cs"
+      "StandaloneDrawList.cs",
+      "Storage.cs",
+      "TextureReference.cs"
     ]
   },
   "IGSharp_GetFrameHeight": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetFrameHeightWithSpacing": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetIDInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetIDPtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetIDStr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetIDStrRange": {
@@ -1964,72 +1963,72 @@
   },
   "IGSharp_GetItemClickedCountWithSingleClickDelay": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetItemFlags": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetItemID": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetItemRectMax": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetItemRectMin": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetItemRectSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetKeyName": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetKeyPressedAmount": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetMainViewport": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetMouseClickedCount": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetMouseCursor": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetMouseDragDelta": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetMousePos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetMousePosOnOpeningCurrentPopup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_GetPlatformIO": {
@@ -2041,26 +2040,27 @@
   },
   "IGSharp_GetScrollMaxX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetScrollMaxY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetScrollX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetScrollY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetStateStorage": {
     "implementation": [
+      "ImGui.Widgets.cs",
       "ImGui.cs",
       "StateStorageScope.cs"
     ]
@@ -2084,22 +2084,22 @@
   },
   "IGSharp_GetStyleColorName": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_GetStyleColorVec4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_GetTextLineHeight": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetTextLineHeightWithSpacing": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetTime": {
@@ -2109,7 +2109,7 @@
   },
   "IGSharp_GetTreeNodeToLabelSpacing": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_GetVersion": {
@@ -2125,28 +2125,30 @@
   "IGSharp_GetWindowDrawList": {
     "implementation": [
       "Context.cs",
+      "ImGui.InputAndDragDrop.cs",
+      "ImGui.Tables.cs",
       "ImGui.cs",
       "StateStorageScope.cs"
     ]
   },
   "IGSharp_GetWindowHeight": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetWindowPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetWindowSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_GetWindowWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_IO_AddFocusEvent": {
@@ -2226,17 +2228,17 @@
   },
   "IGSharp_Image": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ImageButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ImageWithBg": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ImplSDL3_InitForD3D": {
@@ -2349,67 +2351,67 @@
   },
   "IGSharp_Indent": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_InputDouble": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputFloat": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputFloat2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputFloat3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputFloat4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputInt2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputInt3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputInt4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputScalar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputScalarN": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputText": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputTextCallbackData_ClearSelection": {
@@ -2434,7 +2436,7 @@
   },
   "IGSharp_InputTextCallbackData_GetBufSize": {
     "implementation": [
-      "ImGui.cs",
+      "ImGui.SlidersAndInput.cs",
       "InputTextCallbackData.cs"
     ]
   },
@@ -2463,7 +2465,7 @@
   },
   "IGSharp_InputTextCallbackData_GetEventFlag": {
     "implementation": [
-      "ImGui.cs",
+      "ImGui.SlidersAndInput.cs",
       "InputTextCallbackData.cs"
     ]
   },
@@ -2494,7 +2496,7 @@
   },
   "IGSharp_InputTextCallbackData_GetUserData": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputTextCallbackData_HasSelection": {
@@ -2509,7 +2511,7 @@
   },
   "IGSharp_InputTextCallbackData_ResizeBuf": {
     "implementation": [
-      "ImGui.cs",
+      "ImGui.SlidersAndInput.cs",
       "InputTextCallbackData.cs"
     ]
   },
@@ -2565,82 +2567,83 @@
   },
   "IGSharp_InputTextMultiline": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InputTextWithHint": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_InvisibleButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_IsAnyItemActive": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsAnyItemFocused": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsAnyItemHovered": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsAnyMouseDown": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemActivated": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemActive": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemClicked": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemDeactivated": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemDeactivatedAfterEdit": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemEdited": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs",
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_IsItemFocused": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemHovered": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemToggledOpen": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsItemToggledSelection": {
@@ -2650,72 +2653,72 @@
   },
   "IGSharp_IsItemVisible": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsKeyChordPressed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsKeyDown": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsKeyPressed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsKeyReleased": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseClicked": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseDoubleClicked": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseDown": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseDragging": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseHoveringRect": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMousePosValid": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseReleased": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsMouseReleasedWithDelay": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_IsPopupOpen": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_IsRectVisible": {
@@ -2730,37 +2733,37 @@
   },
   "IGSharp_IsWindowAppearing": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_IsWindowCollapsed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_IsWindowFocused": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_IsWindowHovered": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_LabelText": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ListBox": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ListBoxCallback": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ListClipper_Begin": {
@@ -2830,32 +2833,32 @@
   },
   "IGSharp_LogButtons": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_LogFinish": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_LogText": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_LogToClipboard": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_LogToFile": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_LogToTTY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_MemAlloc": {
@@ -2871,12 +2874,12 @@
   },
   "IGSharp_MenuItem": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_MenuItemPtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_MultiSelectIO_GetItemsCount": {
@@ -2926,12 +2929,12 @@
   },
   "IGSharp_NewLine": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_NextColumn": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_OnceUponAFrame_Check": {
@@ -2948,17 +2951,17 @@
   },
   "IGSharp_OpenPopup": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_OpenPopupID": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_OpenPopupOnItemClick": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Payload_GetData": {
@@ -3165,27 +3168,27 @@
   },
   "IGSharp_PlotHistogram": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_PlotHistogramCallback": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_PlotLines": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_PlotLinesCallback": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_PopClipRect": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_PopFont": {
@@ -3195,42 +3198,42 @@
   },
   "IGSharp_PopID": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_PopItemFlag": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_PopItemWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PopStyleColor": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PopStyleVar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PopTextWrapPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_ProgressBar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_PushClipRect": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_PushFont": {
@@ -3240,17 +3243,17 @@
   },
   "IGSharp_PushIDInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_PushIDPtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_PushIDStr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_PushIDStrRange": {
@@ -3260,57 +3263,57 @@
   },
   "IGSharp_PushItemFlag": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_PushItemWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushStyleColorU32": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushStyleColorVec4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushStyleVarFloat": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushStyleVarVec2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushStyleVarX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushStyleVarY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_PushTextWrapPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_RadioButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_RadioButtonInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Render": {
@@ -3320,12 +3323,12 @@
   },
   "IGSharp_ResetMouseDragDelta": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SameLine": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SaveIniSettingsToDisk": {
@@ -3340,12 +3343,12 @@
   },
   "IGSharp_Selectable": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SelectablePtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SelectionBasicStorage_ApplyRequests": {
@@ -3480,12 +3483,12 @@
   },
   "IGSharp_Separator": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SeparatorText": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SetAllocatorFunctions": {
@@ -3498,12 +3501,12 @@
   },
   "IGSharp_SetColumnOffset": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_SetColumnWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_SetCurrentContext": {
@@ -3513,77 +3516,77 @@
   },
   "IGSharp_SetCursorPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetCursorPosX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetCursorPosY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetCursorScreenPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetDragDropPayload": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetItemDefaultFocus": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetItemKeyOwner": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetItemTooltip": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SetKeyboardFocusHere": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetMouseCursor": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetNavCursorVisible": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetNextFrameWantCaptureKeyboard": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetNextFrameWantCaptureMouse": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetNextItemAllowOverlap": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetNextItemOpen": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SetNextItemSelectionUserData": {
@@ -3593,87 +3596,87 @@
   },
   "IGSharp_SetNextItemShortcut": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_SetNextItemStorageID": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SetNextItemWidth": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Style.cs"
     ]
   },
   "IGSharp_SetNextWindowBgAlpha": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowCollapsed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowContentSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowFocus": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowScroll": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetNextWindowSizeConstraints": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetScrollFromPosX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetScrollFromPosY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetScrollHereX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetScrollHereY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetScrollX": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetScrollY": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetStateStorage": {
@@ -3683,57 +3686,57 @@
   },
   "IGSharp_SetTabItemClosed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SetTooltip": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_SetWindowCollapsed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowCollapsedNamed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowFocus": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowFocusNamed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowPosNamed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SetWindowSizeNamed": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_Shortcut": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.InputAndDragDrop.cs"
     ]
   },
   "IGSharp_ShowAboutWindow": {
@@ -3783,92 +3786,92 @@
   },
   "IGSharp_SizeCallbackData_GetCurrentSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SizeCallbackData_GetDesiredSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SizeCallbackData_GetPos": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SizeCallbackData_GetUserData": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SizeCallbackData_SetDesiredSize": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_SliderAngle": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderFloat": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderFloat2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderFloat3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderFloat4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderInt2": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderInt3": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderInt4": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderScalar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SliderScalarN": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_SmallButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Spacing": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_Storage_BuildSortByKey": {
@@ -3930,6 +3933,7 @@
   },
   "IGSharp_Storage_SetBool": {
     "implementation": [
+      "ImGui.Widgets.cs",
       "Storage.cs"
     ]
   },
@@ -3975,12 +3979,12 @@
   },
   "IGSharp_TabItemButton": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TableAngledHeadersRow": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableColumnSortSpecs_GetColumnIndex": {
@@ -4005,82 +4009,82 @@
   },
   "IGSharp_TableGetColumnCount": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableGetColumnFlags": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableGetColumnIndex": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableGetColumnName": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableGetHoveredColumn": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableGetRowIndex": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableGetSortSpecs": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableHeader": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableHeadersRow": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableNextColumn": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableNextRow": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableSetBgColor": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableSetColumnEnabled": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableSetColumnIndex": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableSetupColumn": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableSetupScrollFreeze": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Tables.cs"
     ]
   },
   "IGSharp_TableSortSpecs_GetSpec": {
@@ -4105,7 +4109,7 @@
   },
   "IGSharp_Text": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextBuffer_Append": {
@@ -4137,12 +4141,12 @@
   },
   "IGSharp_TextColored": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextDisabled": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextFilter_Build": {
@@ -4191,22 +4195,22 @@
   },
   "IGSharp_TextLink": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextLinkOpenURL": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextUnformatted": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextWrapped": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TextureData_AllocatePixels": {
@@ -4394,92 +4398,92 @@
   },
   "IGSharp_TreeNode": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreeNodeEx": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreeNodeExPtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreeNodeExStr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreeNodeGetOpen": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreeNodePtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreeNodeStr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreePop": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreePushPtr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_TreePushStr": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Unindent": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Windows.cs"
     ]
   },
   "IGSharp_VSliderFloat": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_VSliderInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_VSliderScalar": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.SlidersAndInput.cs"
     ]
   },
   "IGSharp_ValueBool": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ValueFloat": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ValueInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_ValueUInt": {
     "implementation": [
-      "ImGui.cs"
+      "ImGui.Widgets.cs"
     ]
   },
   "IGSharp_Viewport_GetCenter": {

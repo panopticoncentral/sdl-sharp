@@ -22,15 +22,6 @@ public sealed unsafe class FontConfig : IDisposable
     /// <summary>Creates a new font configuration with ImGui's defaults.</summary>
     public FontConfig() { }
 
-    internal IGSharp_FontConfig* Handle
-    {
-        get
-        {
-            ThrowIfDisposed(); using var nativeLease = new NativeCallLease(_resource);
-            return _handle;
-        }
-    }
-
     /// <summary>Flags applied before the font is loaded.</summary>
     public FontFlags Flags
     {
@@ -42,7 +33,13 @@ public sealed unsafe class FontConfig : IDisposable
     public string Name
     {
         get { ThrowIfDisposed(); using var nativeLease = new NativeCallLease(_resource); return Marshal.PtrToStringUTF8((nint)IGSharp_FontConfig_GetName(_handle)) ?? string.Empty; }
-        set { ThrowIfDisposed(); using var nativeLease = new NativeCallLease(_resource); IGSharp_FontConfig_SetName(_handle, ToUtf8(value ?? string.Empty)); }
+        set
+        {
+            ThrowIfDisposed();
+            using var nativeLease = new NativeCallLease(_resource);
+            using var utf8 = Utf8Scratch.Require(value ?? string.Empty, stackalloc byte[128], nameof(value));
+            IGSharp_FontConfig_SetName(_handle, utf8.Span);
+        }
     }
 
     /// <summary>
@@ -220,35 +217,43 @@ public sealed unsafe class FontConfig : IDisposable
         ObjectDisposedException.ThrowIf(_resource.IsClosed, this);
     }
 
-    internal AddScope PrepareForAdd(IGSharp_FontAtlas* atlas)
+    internal AddScope PrepareForAdd()
     {
-        ThrowIfDisposed(); using var nativeLease = new NativeCallLease(_resource);
-        var glyphRanges = CopyRanges(RangesFromPointer(_glyphRanges));
-        ushort* glyphExcludeRanges;
-        try { glyphExcludeRanges = CopyRanges(RangesFromPointer(_glyphExcludeRanges)); }
-        catch { IGSharp_MemFree(glyphRanges); throw; }
-        IGSharp_FontConfig_SetGlyphRanges(_handle, glyphRanges);
-        IGSharp_FontConfig_SetGlyphExcludeRanges(_handle, glyphExcludeRanges);
-        return new AddScope(this, glyphRanges, glyphExcludeRanges);
+        ThrowIfDisposed();
+        var nativeLease = new NativeCallLease(_resource);
+        try
+        {
+            var glyphRanges = CopyRanges(RangesFromPointer(_glyphRanges));
+            ushort* glyphExcludeRanges;
+            try { glyphExcludeRanges = CopyRanges(RangesFromPointer(_glyphExcludeRanges)); }
+            catch { IGSharp_MemFree(glyphRanges); throw; }
+            IGSharp_FontConfig_SetGlyphRanges(_handle, glyphRanges);
+            IGSharp_FontConfig_SetGlyphExcludeRanges(_handle, glyphExcludeRanges);
+            return new AddScope(this, nativeLease, glyphRanges, glyphExcludeRanges);
+        }
+        catch { nativeLease.Dispose(); throw; }
     }
 
-    internal sealed class AddScope(FontConfig config, ushort* ranges, ushort* excluded) : IDisposable
+    internal sealed class AddScope(FontConfig config, NativeCallLease lease, ushort* ranges, ushort* excluded) : IDisposable
     {
         private bool _adopted;
         public IGSharp_FontConfig* Handle => config._handle;
+
         internal Font Finish(IGSharp_Font* font, Lifetime atlas)
         {
             if (font == null) throw new InvalidOperationException("ImGui could not load the font.");
-            var lifetime = Lifetime.Capture((nint)font, atlas);
+            var lifetime = Lifetime.Capture(font, atlas);
             lifetime.AddCleanup(() => { IGSharp_MemFree(ranges); IGSharp_MemFree(excluded); });
             _adopted = true;
             return new Font(font, lifetime);
         }
+
         public void Dispose()
         {
             IGSharp_FontConfig_SetGlyphRanges(config._handle, config._glyphRanges);
             IGSharp_FontConfig_SetGlyphExcludeRanges(config._handle, config._glyphExcludeRanges);
             if (!_adopted) { IGSharp_MemFree(ranges); IGSharp_MemFree(excluded); }
+            lease.Dispose();
         }
     }
 
