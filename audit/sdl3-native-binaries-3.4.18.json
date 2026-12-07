@@ -3,34 +3,129 @@
   "packageVersion": "1.0.2",
   "binaries": [
     {
+      "library": "SDL3",
       "runtime": "osx-arm64",
       "sha256": "38818fd73f8f57a6268209bdd487e2e24ace280dab9f057db7adb67102b166d1",
-      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
-      "checkedExports": 903
+      "checkedExports": 903,
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)"
     },
     {
+      "library": "SDL3",
       "runtime": "osx-x64",
       "sha256": "af3958254fa0c75462f563c17de59dd20d745f35a41f7bc6a65b4ac91456bdee",
-      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
-      "checkedExports": 903
+      "checkedExports": 903,
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)"
     },
     {
+      "library": "SDL3",
       "runtime": "win-arm64",
       "sha256": "4f053391ed8659d5f0d234e2836d4fda9fcc2c6222fb188f4219ec3afcb2fbb7",
-      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
-      "checkedExports": 903
+      "checkedExports": 903,
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)"
     },
     {
+      "library": "SDL3",
       "runtime": "win-x64",
       "sha256": "2b4b128d8d510cc2d442693cf848c050d700d43dc667afe9e5fd82b0570d667e",
-      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
-      "checkedExports": 903
+      "checkedExports": 903,
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)"
     },
     {
+      "library": "SDL3",
       "runtime": "win-x86",
       "sha256": "c840a5106e7690379a6d328698d1531f42f1707e7f5baade32c64ddcef3b5e10",
-      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)",
-      "checkedExports": 903
+      "checkedExports": 903,
+      "revision": "SDL-release-3.4.18-0-g829a65d76 (libsdl.org)"
+    },
+    {
+      "library": "SDL3_image",
+      "runtime": "osx-arm64",
+      "sha256": "66ea030170d1922608f0b973bf57f7d493eb548ffab5cfc5a9de39524fa3f30c",
+      "checkedExports": 102
+    },
+    {
+      "library": "SDL3_image",
+      "runtime": "osx-x64",
+      "sha256": "7773ccfd03f83361573cc97c85dc9ad8b7d91adc4c51d3308b03c5a994c41bd7",
+      "checkedExports": 102
+    },
+    {
+      "library": "SDL3_image",
+      "runtime": "win-arm64",
+      "sha256": "56b69c86a6001ef90e19f186a6353949cdabafc3b055adb57f1776d4d7ba0d29",
+      "checkedExports": 102
+    },
+    {
+      "library": "SDL3_image",
+      "runtime": "win-x64",
+      "sha256": "72b472d5a54e1703f0692cfe3037bf7b7013b37955ee1098c92d96357583ba83",
+      "checkedExports": 102
+    },
+    {
+      "library": "SDL3_image",
+      "runtime": "win-x86",
+      "sha256": "68d58919bf01d8fa5532f3f7f99b48be13ceec1fdb2ea49a7357d892e464f1cf",
+      "checkedExports": 102
+    },
+    {
+      "library": "SDL3_ttf",
+      "runtime": "osx-arm64",
+      "sha256": "e792f23fdecd2cb558f9580ae4203173e61dba1198ead60fad4e149e3979ab28",
+      "checkedExports": 117
+    },
+    {
+      "library": "SDL3_ttf",
+      "runtime": "osx-x64",
+      "sha256": "3f2d8f03d8654b6682f590ca01c71e002b1ea0d2837c76b9bfea1402e8fc9af6",
+      "checkedExports": 117
+    },
+    {
+      "library": "SDL3_ttf",
+      "runtime": "win-arm64",
+      "sha256": "962e66251395bbbc965a0de9d98ddde912881191494781fae0cef857855387d7",
+      "checkedExports": 117
+    },
+    {
+      "library": "SDL3_ttf",
+      "runtime": "win-x64",
+      "sha256": "95a20af07f194f057b6e778bee0ce608d3c90c3dbd64a4b5120dc4879f43a6be",
+      "checkedExports": 117
+    },
+    {
+      "library": "SDL3_ttf",
+      "runtime": "win-x86",
+      "sha256": "f9061d74b084d5eaa0abf73110b533ba19a76db01a7786520b592823fac6da39",
+      "checkedExports": 117
+    },
+    {
+      "library": "SDL3_mixer",
+      "runtime": "osx-arm64",
+      "sha256": "407506f3b55129704c3d7681c51f8b538f4ec08fef5a31d8cdfc9b3e6b8549f2",
+      "checkedExports": 94
+    },
+    {
+      "library": "SDL3_mixer",
+      "runtime": "osx-x64",
+      "sha256": "18b63fb35e4f8ba2df367cc41df2468505ca7d810ed70ad54aba3a8ee83b2453",
+      "checkedExports": 94
+    },
+    {
+      "library": "SDL3_mixer",
+      "runtime": "win-arm64",
+      "sha256": "beda1b9c5d09cda9788c5ef521bc038427b1ef2c90ae5969267b27aac157e056",
+      "checkedExports": 94
+    },
+    {
+      "library": "SDL3_mixer",
+      "runtime": "win-x64",
+      "sha256": "b3b838040a8f03cbeec3e32193fdd1f5640f54c74d404c0cf69a37dfc3151a92",
+      "checkedExports": 94
+    },
+    {
+      "library": "SDL3_mixer",
+      "runtime": "win-x86",
+      "sha256": "76f510418e5afda4b92c526ee34aaf2c13c460aeaf017f27d1bbf3553722ffcc",
+      "checkedExports": 94
     }
   ]
 }

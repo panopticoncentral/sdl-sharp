@@ -4451,6 +4451,7 @@
       "signature": "SDL_IOStream * (const SDL_IOStreamInterface *iface, void *userdata)",
       "native": "src/SdlSharp/Native/Additional.cs",
       "managedReferences": [
+        "src/SdlSharp/RetainedStreamBridge.cs",
         "src/SdlSharp/SdlStreamBridge.cs"
       ],
       "status": "managed-reference"
@@ -4461,6 +4462,7 @@
       "signature": "bool (SDL_IOStream *context)",
       "native": "src/SdlSharp/Native/Additional.cs",
       "managedReferences": [
+        "src/SdlSharp/RetainedStreamBridge.cs",
         "src/SdlSharp/SdlStreamBridge.cs"
       ],
       "status": "managed-reference"

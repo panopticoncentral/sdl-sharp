@@ -18,7 +18,8 @@ Architecture rules are in [CLAUDE.md](CLAUDE.md). Ownership contracts and API ch
 - [x] Shared native identity, borrowed views, parent invalidation, retained dependencies, disposable acquisitions, checked buffers, and callback exception containment.
 - [x] ImGui managed API, owned draw lists/submissions/textures/font atlases, scopes, callbacks, lifetime checks, SDL platform/GPU backends, and expanded managed demo.
 - [x] Consume generated ImGui imports, enums, UTF-8 adapters, and ABI probes from the restored native package; remove duplicate generated sources and the old local generator.
-- [x] SDL ABI/export/regression suite, ImGui regression suites, and source coverage checks.
+- [x] Managed bindings for SDL3_image 3.4.8 (`SdlSharp.Image`, 102 exports), SDL3_ttf 3.2.2 (`SdlSharp.Ttf`, 117 exports), and SDL3_mixer 3.2.4 (`SdlSharp.Mixer`, 94 exports), with ABI/coverage/redist audits, samples, and headless regression suites.
+- [x] SDL ABI/export/regression suite, satellite regression suites, ImGui regression suites, and source coverage checks.
 
 The former implementation phases 1–11 are complete within the scope below. The old missing-wrapper counts, deferred HID/storage/virtual-joystick entries, ImGui 0.2.0 checklist, and request to refresh the old ImGui inventory are superseded.
 
@@ -36,7 +37,7 @@ The former implementation phases 1–11 are complete within the scope below. The
 
 There are **903 distinct SDL imports** and **266 hint constants**. The [SDL audit](audit/sdl3-coverage-3.4.18.json) records each decision. The [ImGui audit](src/SdlSharp.ImGui/API_COVERAGE.json) accounts for all **923 exports**: 862 implementation/ABI references and 61 explicit equivalents or exclusions. Source references establish coverage, not runtime correctness on every platform.
 
-.NET supplies ordinary stream transport, binary primitives, threading, timers, filesystem, and process operations. Platform-specific bootstrap/system/EGL APIs remain outside this desktop facade. SDL_image, SDL_mixer, and SDL_ttf are separate libraries with no managed projects here; they are future scope, not unclassified SDL core gaps.
+.NET supplies ordinary stream transport, binary primitives, threading, timers, filesystem, and process operations. Platform-specific bootstrap/system/EGL APIs remain outside this desktop facade. Satellite libraries (`SdlSharp.Image`, `SdlSharp.Ttf`, `SdlSharp.Mixer`) have 100% export coverage against `SdlSharp.Redist` 1.0.2, tracked in `audit/sdl3-image-coverage-3.4.8.json`, `audit/sdl3-ttf-coverage-3.2.2.json`, and `audit/sdl3-mixer-coverage-3.2.4.json`.
 
 ## October 22 review fixes
 
@@ -84,12 +85,12 @@ The November 13 promotion also verified the Release build, both regression suite
 - [ ] Validate Steam/cloud or console storage with the relevant host SDK/backend before advertising support for those integrations.
 - [ ] Record runtime results for each architecture claimed by the managed release; the current CI matrix does not exercise every native package RID.
 - [x] Update package-facing README/migration guidance for .NET 10 and the intentional alpha API breaks (disposable camera frames, locks/maps, guarded events, strict GUID/time handling, and ImGui ownership).
-- [x] Configure and verify the GitHub `nuget` environment and the active NuGet trusted publisher for both managed package IDs.
+- [x] Configure and verify the GitHub `nuget` environment and the active NuGet trusted publisher for all five managed package IDs (`SdlSharp`, `SdlSharp.Image`, `SdlSharp.Ttf`, `SdlSharp.Mixer`, `SdlSharp.ImGui`).
 - [ ] Approve the preview version and perform the first authorized publish; the live OIDC exchange and package upload remain untested. See the [release instructions](docs/releasing.md).
 
 ## Follow-up scope
 
 - [ ] Linux `imgui_sharp` native packaging and runtime validation remain in the sibling `imgui-sharp-native` project. The current native package supplies Windows and macOS RIDs.
-- [ ] Decide separately whether to add managed SDL_image, SDL_mixer, SDL_ttf, or additional platform/bootstrap APIs.
+- [x] Add `SdlSharp.Image`, `SdlSharp.Ttf`, and `SdlSharp.Mixer` to the NuGet trusted publisher allowlist before the first release containing the satellite packages.
 
 No managed package is published by this review. The native dependencies are publicly available; the outstanding release work concerns this managed branch and its platform validation.

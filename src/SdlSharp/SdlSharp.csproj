@@ -18,8 +18,14 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="SdlSharp.ImGui" />
+    <InternalsVisibleTo Include="SdlSharp.Image" />
+    <InternalsVisibleTo Include="SdlSharp.Ttf" />
+    <InternalsVisibleTo Include="SdlSharp.Mixer" />
     <InternalsVisibleTo Include="SdlSharp.Tests" />
     <InternalsVisibleTo Include="SdlSharp.ImGui.Tests" />
+    <InternalsVisibleTo Include="SdlSharp.Image.Tests" />
+    <InternalsVisibleTo Include="SdlSharp.Ttf.Tests" />
+    <InternalsVisibleTo Include="SdlSharp.Mixer.Tests" />
   </ItemGroup>
 
   <ItemGroup>

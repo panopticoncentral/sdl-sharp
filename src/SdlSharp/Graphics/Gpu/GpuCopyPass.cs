@@ -25,6 +25,10 @@ public sealed unsafe class GpuCopyPass : IDisposable
 
     internal GpuCopyPass(GpuCommandBuffer command, SDL_GPUCopyPass* handle) { _command = command; command.BeginPass(this); _handle = handle; }
 
+    internal void CheckDevice(GpuDevice device) => _command.CheckDevice(device);
+
+    internal void RetainTexture(GpuTexture texture) => _command.RetainResource(texture.Lifetime, texture.DeviceLifetime);
+
     /// <summary>Uploads data from a transfer buffer to a GPU texture.</summary>
     public void UploadToTexture(in GpuTextureTransferInfo source, in GpuTextureRegion destination, bool cycle = false)
     {

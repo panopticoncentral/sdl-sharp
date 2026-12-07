@@ -1,0 +1,1031 @@
+{
+  "library": "SDL3_image",
+  "version": "3.4.8",
+  "redistVersion": "1.0.2",
+  "counts": {
+    "managed-reference": 102
+  },
+  "headerSha256": "924b1b01f22135843684a0ee4a0c6eaef4e5d95defa8829cf40e32a43f9fd91e",
+  "functions": [
+    {
+      "symbol": "IMG_Version",
+      "header": "SDL_image.h",
+      "signature": "int (void)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_Load",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_Load_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadTyped_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadTexture",
+      "header": "SDL_image.h",
+      "signature": "SDL_Texture * (SDL_Renderer *renderer, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadTexture_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Texture * (SDL_Renderer *renderer, SDL_IOStream *src, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadTextureTyped_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Texture * (SDL_Renderer *renderer, SDL_IOStream *src, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadGPUTexture",
+      "header": "SDL_image.h",
+      "signature": "SDL_GPUTexture * (SDL_GPUDevice *device, SDL_GPUCopyPass *copy_pass, const char *file, int *width, int *height)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadGPUTexture_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_GPUTexture * (SDL_GPUDevice *device, SDL_GPUCopyPass *copy_pass, SDL_IOStream *src, bool closeio, int *width, int *height)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadGPUTextureTyped_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_GPUTexture * (SDL_GPUDevice *device, SDL_GPUCopyPass *copy_pass, SDL_IOStream *src, bool closeio, const char *type, int *width, int *height)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_GetClipboardImage",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (void)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isANI",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isAVIF",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isCUR",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isBMP",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isGIF",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isICO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isJPG",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isJXL",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isLBM",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isPCX",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isPNG",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isPNM",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isQOI",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isSVG",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isTIF",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isWEBP",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isXCF",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isXPM",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_isXV",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadAVIF_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadBMP_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadCUR_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadGIF_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadICO_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadJPG_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadJXL_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadLBM_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadPCX_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadPNG_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadPNM_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadSVG_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadSizedSVG_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src, int width, int height)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadQOI_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadTGA_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadTIF_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadWEBP_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadXCF_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadXPM_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadXV_IO",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_ReadXPMFromArray",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (char **xpm)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_ReadXPMFromArrayToRGB888",
+      "header": "SDL_image.h",
+      "signature": "SDL_Surface * (char **xpm)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_Save",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveTyped_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveAVIF",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file, int quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveAVIF_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio, int quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveBMP",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveBMP_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveCUR",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveCUR_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveGIF",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveGIF_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveICO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveICO_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveJPG",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file, int quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveJPG_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio, int quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SavePNG",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SavePNG_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveTGA",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveTGA_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveWEBP",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, const char *file, float quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveWEBP_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (SDL_Surface *surface, SDL_IOStream *dst, bool closeio, float quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/SdlImage.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadAnimation",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadAnimationTyped_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadANIAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadAPNGAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadAVIFAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadGIFAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_LoadWEBPAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_Animation * (SDL_IOStream *src)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveAnimation",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveAnimationTyped_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, SDL_IOStream *dst, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveANIAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveAPNGAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveAVIFAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, SDL_IOStream *dst, bool closeio, int quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveGIFAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, SDL_IOStream *dst, bool closeio)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_SaveWEBPAnimation_IO",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_Animation *anim, SDL_IOStream *dst, bool closeio, int quality)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimatedCursor",
+      "header": "SDL_image.h",
+      "signature": "SDL_Cursor * (IMG_Animation *anim, int hot_x, int hot_y)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_FreeAnimation",
+      "header": "SDL_image.h",
+      "signature": "void (IMG_Animation *anim)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/Animation.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimationEncoder",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationEncoder * (const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationEncoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimationEncoder_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationEncoder * (SDL_IOStream *dst, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationEncoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimationEncoderWithProperties",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationEncoder * (SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationEncoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_AddAnimationEncoderFrame",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_AnimationEncoder *encoder, SDL_Surface *surface, Uint64 duration)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationEncoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CloseAnimationEncoder",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_AnimationEncoder *encoder)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationEncoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimationDecoder",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationDecoder * (const char *file)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimationDecoder_IO",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationDecoder * (SDL_IOStream *src, bool closeio, const char *type)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CreateAnimationDecoderWithProperties",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationDecoder * (SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_GetAnimationDecoderProperties",
+      "header": "SDL_image.h",
+      "signature": "SDL_PropertiesID (IMG_AnimationDecoder *decoder)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_GetAnimationDecoderFrame",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_AnimationDecoder *decoder, SDL_Surface **frame, Uint64 *duration)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_GetAnimationDecoderStatus",
+      "header": "SDL_image.h",
+      "signature": "IMG_AnimationDecoderStatus (IMG_AnimationDecoder *decoder)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_ResetAnimationDecoder",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_AnimationDecoder *decoder)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "IMG_CloseAnimationDecoder",
+      "header": "SDL_image.h",
+      "signature": "bool (IMG_AnimationDecoder *decoder)",
+      "native": "src/SdlSharp.Image/Native/Image.cs",
+      "managedReferences": [
+        "src/SdlSharp.Image/AnimationDecoder.cs"
+      ],
+      "status": "managed-reference"
+    }
+  ]
+}

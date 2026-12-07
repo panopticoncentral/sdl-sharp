@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors>Paul Vick</Authors>
+    <Company>Paul Vick</Company>
+    <Description>SDL3_ttf bindings for SdlSharp, supporting TrueType font loading, shaping, surface/renderer/GPU text engines, and editable text layouts.</Description>
+    <Copyright>Copyright 2019-2026</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SdlSharp.Ttf.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SdlSharp/SdlSharp.csproj" />
+  </ItemGroup>
+
+</Project>

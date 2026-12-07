@@ -1,5 +1,8 @@
 <Solution>
   <Project Path="src/SdlSharp/SdlSharp.csproj" />
+  <Project Path="src/SdlSharp.Image/SdlSharp.Image.csproj" />
+  <Project Path="src/SdlSharp.Ttf/SdlSharp.Ttf.csproj" />
+  <Project Path="src/SdlSharp.Mixer/SdlSharp.Mixer.csproj" />
   <Project Path="src/SdlSharp.ImGui/SdlSharp.ImGui.csproj" />
   <Folder Name="/src/" />
   <Folder Name="/samples/">
@@ -22,9 +25,15 @@
     <Project Path="Samples/EventQueueOps/EventQueueOps.csproj" />
     <Project Path="Samples/MiscOps/MiscOps.csproj" />
     <Project Path="Samples/TrayDemo/TrayDemo.csproj" />
+    <Project Path="Samples/ImageOps/ImageOps.csproj" />
+    <Project Path="Samples/TtfDemo/TtfDemo.csproj" />
+    <Project Path="Samples/MixerDemo/MixerDemo.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SdlSharp.Tests/SdlSharp.Tests.csproj" />
+    <Project Path="tests/SdlSharp.Image.Tests/SdlSharp.Image.Tests.csproj" />
+    <Project Path="tests/SdlSharp.Ttf.Tests/SdlSharp.Ttf.Tests.csproj" />
+    <Project Path="tests/SdlSharp.Mixer.Tests/SdlSharp.Mixer.Tests.csproj" />
     <Project Path="tests/SdlSharp.ImGui.Tests/SdlSharp.ImGui.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

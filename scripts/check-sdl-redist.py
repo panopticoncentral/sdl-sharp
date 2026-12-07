@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check every SDL binary in SdlSharp.Redist 1.0.2 for the bound exports and revision.
+"""Check every SDL binary in SdlSharp.Redist 1.0.2 (SDL3, SDL3_image, SDL3_ttf, SDL3_mixer)
+for bound exports and pinned binary hashes across all five RIDs.
 
 On macOS, nm reads both Mach-O architectures; PE export tables are parsed directly.
 This does not execute foreign-platform binaries or claim cross-platform runtime tests.
@@ -46,31 +47,51 @@ def pe_exports(data):
     return result
 
 
-manifest = json.loads((root / 'audit/sdl3-coverage-3.4.18.json').read_text())
-functions = {row['symbol'] for row in manifest['functions'] if 'native' in row}
+def read_exports(binary, data):
+    if binary.suffix == '.dll':
+        return pe_exports(data)
+    return {line.split()[-1].removeprefix('_') for line in
+            subprocess.check_output(['nm', '-gU', str(binary)], text=True).splitlines() if line.split()}
+
+
+core_manifest = json.loads((root / 'audit/sdl3-coverage-3.4.18.json').read_text())
 if args.redist is None:
     assets = json.loads((root / 'src/SdlSharp/obj/project.assets.json').read_text())
-    package = assets['libraries']['SdlSharp.Redist/' + manifest['redistVersion']]['path']
+    package = assets['libraries']['SdlSharp.Redist/' + core_manifest['redistVersion']]['path']
     args.redist = next(pathlib.Path(folder) / package for folder in assets['packageFolders']
                        if (pathlib.Path(folder) / package).is_dir())
+
+libraries = [
+    dict(name='SDL3', dll='SDL3.dll', dylib='libSDL3.dylib',
+         manifest=core_manifest, check_revision='SDL-release-3.4.18-0-g829a65d76 (libsdl.org)'),
+    dict(name='SDL3_image', dll='SDL3_image.dll', dylib='libSDL3_image.dylib',
+         manifest=json.loads((root / 'audit/sdl3-image-coverage-3.4.8.json').read_text()), check_revision=None),
+    dict(name='SDL3_ttf', dll='SDL3_ttf.dll', dylib='libSDL3_ttf.dylib',
+         manifest=json.loads((root / 'audit/sdl3-ttf-coverage-3.2.2.json').read_text()), check_revision=None),
+    dict(name='SDL3_mixer', dll='SDL3_mixer.dll', dylib='libSDL3_mixer.dylib',
+         manifest=json.loads((root / 'audit/sdl3-mixer-coverage-3.2.4.json').read_text()), check_revision=None),
+]
+
 records = []
-for rid in ['osx-arm64', 'osx-x64', 'win-arm64', 'win-x64', 'win-x86']:
-    binary = args.redist / 'runtimes' / rid / 'native' / ('SDL3.dll' if rid.startswith('win-') else 'libSDL3.dylib')
-    data = binary.read_bytes()
-    revisions = sorted(set(s.decode('ascii') for s in re.findall(rb'SDL-release-[\x20-\x7e]+', data)))
-    assert revisions == ['SDL-release-3.4.18-0-g829a65d76 (libsdl.org)'], (rid, revisions)
-    if binary.suffix == '.dll':
-        exports = pe_exports(data)
-    else:
-        exports = {line.split()[-1].removeprefix('_') for line in
-                   subprocess.check_output(['nm', '-gU', str(binary)], text=True).splitlines() if line.split()}
-    missing = sorted(functions - exports)
-    if missing:
-        raise ValueError(f'{rid}: missing {missing}')
-    records.append(dict(runtime=rid, sha256=hashlib.sha256(data).hexdigest(),
-                        revision=revisions[0], checkedExports=len(functions)))
-    print(f'{rid}: {len(functions)} bound exports present; revision matches SDL 3.4.18.')
-baseline = dict(package='SdlSharp.Redist', packageVersion=manifest['redistVersion'], binaries=records)
+for lib in libraries:
+    functions = {row['symbol'] for row in lib['manifest']['functions'] if 'native' in row}
+    for rid in ['osx-arm64', 'osx-x64', 'win-arm64', 'win-x64', 'win-x86']:
+        binary = args.redist / 'runtimes' / rid / 'native' / (lib['dll'] if rid.startswith('win-') else lib['dylib'])
+        data = binary.read_bytes()
+        entry = dict(library=lib['name'], runtime=rid, sha256=hashlib.sha256(data).hexdigest(),
+                     checkedExports=len(functions))
+        if lib['check_revision'] is not None:
+            revisions = sorted(set(s.decode('ascii') for s in re.findall(rb'SDL-release-[\x20-\x7e]+', data)))
+            assert revisions == [lib['check_revision']], (rid, revisions)
+            entry['revision'] = revisions[0]
+        exports = read_exports(binary, data)
+        missing = sorted(functions - exports)
+        if missing:
+            raise ValueError(f"{lib['name']} {rid}: missing {missing}")
+        records.append(entry)
+    print(f"{lib['name']}: {len(functions)} bound exports verified across all 5 RIDs.")
+
+baseline = dict(package='SdlSharp.Redist', packageVersion=core_manifest['redistVersion'], binaries=records)
 encoded = json.dumps(baseline, indent=2) + '\n'
 path = root / 'audit/sdl3-native-binaries-3.4.18.json'
 if args.write:

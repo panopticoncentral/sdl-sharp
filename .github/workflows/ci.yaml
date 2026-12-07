@@ -43,18 +43,56 @@ jobs:
           path: upstream-sdl
           sparse-checkout: include
           persist-credentials: false
+      - name: Check out matching SDL_image headers
+        uses: actions/checkout@v7
+        with:
+          repository: libsdl-org/SDL_image
+          ref: release-3.4.8
+          path: upstream-sdl-image
+          sparse-checkout: include
+          persist-credentials: false
+      - name: Check out matching SDL_ttf headers
+        uses: actions/checkout@v7
+        with:
+          repository: libsdl-org/SDL_ttf
+          ref: release-3.2.2
+          path: upstream-sdl-ttf
+          sparse-checkout: include
+          persist-credentials: false
+      - name: Check out matching SDL_mixer headers
+        uses: actions/checkout@v7
+        with:
+          repository: libsdl-org/SDL_mixer
+          ref: release-3.2.4
+          path: upstream-sdl-mixer
+          sparse-checkout: include
+          persist-credentials: false
       - name: SDL ABI, coverage, and managed regressions
         run: python scripts/test-sdl.py --headers upstream-sdl/include
-      - name: Compare SDL signatures and all packaged native binaries
+      - name: Satellite library regression tests (Image, TTF, Mixer)
+        run: |
+          dotnet tests/SdlSharp.Image.Tests/bin/Release/net10.0/SdlSharp.Image.Tests.dll
+          dotnet tests/SdlSharp.Ttf.Tests/bin/Release/net10.0/SdlSharp.Ttf.Tests.dll
+          dotnet tests/SdlSharp.Mixer.Tests/bin/Release/net10.0/SdlSharp.Mixer.Tests.dll
+      - name: Compare SDL & satellite signatures and all packaged native binaries
         if: runner.os == 'macOS'
         run: |
+          mkdir -p upstream-merged
+          cp -R upstream-sdl/include/SDL3 upstream-merged/SDL3
+          cp -R upstream-sdl-image/include/SDL3_image upstream-merged/SDL3_image
+          cp -R upstream-sdl-ttf/include/SDL3_ttf upstream-merged/SDL3_ttf
+          cp -R upstream-sdl-mixer/include/SDL3_mixer upstream-merged/SDL3_mixer
           python scripts/check-sdl-abi.py --headers upstream-sdl/include
+          python scripts/check-sdl-satellites.py --headers upstream-merged
           python scripts/check-sdl-redist.py
       - name: ImGui regression and backend smoke tests
         run: dotnet tests/SdlSharp.ImGui.Tests/bin/Release/net10.0/SdlSharp.ImGui.Tests.dll
-      - name: Pack both managed libraries
+      - name: Pack all managed libraries
         run: |
           dotnet pack src/SdlSharp -c Release --no-build -o packages
+          dotnet pack src/SdlSharp.Image -c Release --no-build -o packages
+          dotnet pack src/SdlSharp.Ttf -c Release --no-build -o packages
+          dotnet pack src/SdlSharp.Mixer -c Release --no-build -o packages
           dotnet pack src/SdlSharp.ImGui -c Release --no-build -o packages
       - name: Test a package consumer with native dependencies
         run: python scripts/test-packages.py packages

@@ -1,0 +1,1181 @@
+{
+  "library": "SDL3_ttf",
+  "version": "3.2.2",
+  "redistVersion": "1.0.2",
+  "counts": {
+    "managed-reference": 117
+  },
+  "headerSha256": "0c3ff71d4a185e9b2605309b83c27ee10edbe9c8a102b006939941495b40ba90",
+  "functions": [
+    {
+      "symbol": "TTF_Version",
+      "header": "SDL_ttf.h",
+      "signature": "int (void)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFreeTypeVersion",
+      "header": "SDL_ttf.h",
+      "signature": "void (int *major, int *minor, int *patch)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetHarfBuzzVersion",
+      "header": "SDL_ttf.h",
+      "signature": "void (int *major, int *minor, int *patch)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_Init",
+      "header": "SDL_ttf.h",
+      "signature": "bool (void)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_OpenFont",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Font * (const char *file, float ptsize)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_OpenFontIO",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Font * (SDL_IOStream *src, bool closeio, float ptsize)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_OpenFontWithProperties",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Font * (SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CopyFont",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Font * (TTF_Font *existing_font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontProperties",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_PropertiesID (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontGeneration",
+      "header": "SDL_ttf.h",
+      "signature": "Uint32 (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_AddFallbackFont",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, TTF_Font *fallback)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RemoveFallbackFont",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font, TTF_Font *fallback)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_ClearFallbackFonts",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontSize",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, float ptsize)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontSizeDPI",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, float ptsize, int hdpi, int vdpi)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontSize",
+      "header": "SDL_ttf.h",
+      "signature": "float (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontDPI",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, int *hdpi, int *vdpi)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontStyle",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font, TTF_FontStyleFlags style)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontStyle",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_FontStyleFlags (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontOutline",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, int outline)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontOutline",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontHinting",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font, TTF_HintingFlags hinting)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetNumFontFaces",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontHinting",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_HintingFlags (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontSDF",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, bool enabled)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontSDF",
+      "header": "SDL_ttf.h",
+      "signature": "bool (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontWeight",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontWrapAlignment",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font, TTF_HorizontalAlignment align)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontWrapAlignment",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_HorizontalAlignment (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontHeight",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontAscent",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontDescent",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontLineSkip",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font, int lineskip)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontLineSkip",
+      "header": "SDL_ttf.h",
+      "signature": "int (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontKerning",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font, bool enabled)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontKerning",
+      "header": "SDL_ttf.h",
+      "signature": "bool (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_FontIsFixedWidth",
+      "header": "SDL_ttf.h",
+      "signature": "bool (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_FontIsScalable",
+      "header": "SDL_ttf.h",
+      "signature": "bool (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontFamilyName",
+      "header": "SDL_ttf.h",
+      "signature": "const char * (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontStyleName",
+      "header": "SDL_ttf.h",
+      "signature": "const char * (const TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontDirection",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, TTF_Direction direction)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontDirection",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Direction (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_StringToTag",
+      "header": "SDL_ttf.h",
+      "signature": "Uint32 (const char *string)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_TagToString",
+      "header": "SDL_ttf.h",
+      "signature": "void (Uint32 tag, char *string, size_t size)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontScript",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, Uint32 script)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetFontScript",
+      "header": "SDL_ttf.h",
+      "signature": "Uint32 (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGlyphScript",
+      "header": "SDL_ttf.h",
+      "signature": "Uint32 (Uint32 ch)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetFontLanguage",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, const char *language_bcp47)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_FontHasGlyph",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, Uint32 ch)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGlyphImage",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, Uint32 ch, TTF_ImageType *image_type)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGlyphImageForIndex",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, Uint32 glyph_index, TTF_ImageType *image_type)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGlyphMetrics",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, Uint32 ch, int *minx, int *maxx, int *miny, int *maxy, int *advance)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGlyphKerning",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, Uint32 previous_ch, Uint32 ch, int *kerning)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetStringSize",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, const char *text, size_t length, int *w, int *h)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetStringSizeWrapped",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, const char *text, size_t length, int wrap_width, int *w, int *h)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_MeasureString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Font *font, const char *text, size_t length, int max_width, int *measured_width, size_t *measured_length)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_Solid",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_Solid_Wrapped",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg, int wrapLength)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderGlyph_Solid",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, Uint32 ch, SDL_Color fg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_Shaded",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg, SDL_Color bg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_Shaded_Wrapped",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg, SDL_Color bg, int wrap_width)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderGlyph_Shaded",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, Uint32 ch, SDL_Color fg, SDL_Color bg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_Blended",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_Blended_Wrapped",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg, int wrap_width)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderGlyph_Blended",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, Uint32 ch, SDL_Color fg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_LCD",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg, SDL_Color bg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderText_LCD_Wrapped",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, const char *text, size_t length, SDL_Color fg, SDL_Color bg, int wrap_width)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_RenderGlyph_LCD",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_Surface * (TTF_Font *font, Uint32 ch, SDL_Color fg, SDL_Color bg)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CreateSurfaceTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_TextEngine * (void)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DrawSurfaceText",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int x, int y, SDL_Surface *surface)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DestroySurfaceTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_TextEngine *engine)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CreateRendererTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_TextEngine * (SDL_Renderer *renderer)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CreateRendererTextEngineWithProperties",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_TextEngine * (SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DrawRendererText",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, float x, float y)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DestroyRendererTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_TextEngine *engine)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CreateGPUTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_TextEngine * (SDL_GPUDevice *device)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CreateGPUTextEngineWithProperties",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_TextEngine * (SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGPUTextDrawData",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_GPUAtlasDrawSequence * (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DestroyGPUTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_TextEngine *engine)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetGPUTextEngineWinding",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_TextEngine *engine, TTF_GPUTextEngineWinding winding)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetGPUTextEngineWinding",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_GPUTextEngineWinding (const TTF_TextEngine *engine)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TextEngine.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CreateText",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Text * (TTF_TextEngine *engine, TTF_Font *font, const char *text, size_t length)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextProperties",
+      "header": "SDL_ttf.h",
+      "signature": "SDL_PropertiesID (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, TTF_TextEngine *engine)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextEngine",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_TextEngine * (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextFont",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextFont",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Font * (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextDirection",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, TTF_Direction direction)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextDirection",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_Direction (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextScript",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, Uint32 script)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextScript",
+      "header": "SDL_ttf.h",
+      "signature": "Uint32 (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextColor",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, Uint8 r, Uint8 g, Uint8 b, Uint8 a)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextColorFloat",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, float r, float g, float b, float a)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextColor",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, Uint8 *r, Uint8 *g, Uint8 *b, Uint8 *a)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextColorFloat",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, float *r, float *g, float *b, float *a)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextPosition",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int x, int y)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextPosition",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int *x, int *y)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextWrapWidth",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int wrap_width)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextWrapWidth",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int *wrap_width)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextWrapWhitespaceVisible",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, bool visible)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_TextWrapWhitespaceVisible",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_SetTextString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, const char *string, size_t length)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_InsertTextString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int offset, const char *string, size_t length)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_AppendTextString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, const char *string, size_t length)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DeleteTextString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int offset, int length)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextSize",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int *w, int *h)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextSubString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int offset, TTF_SubString *substring)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextSubStringForLine",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int line, TTF_SubString *substring)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextSubStringsForRange",
+      "header": "SDL_ttf.h",
+      "signature": "TTF_SubString ** (TTF_Text *text, int offset, int length, int *count)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetTextSubStringForPoint",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, int x, int y, TTF_SubString *substring)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetPreviousTextSubString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, const TTF_SubString *substring, TTF_SubString *previous)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_GetNextTextSubString",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text, const TTF_SubString *substring, TTF_SubString *next)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_UpdateText",
+      "header": "SDL_ttf.h",
+      "signature": "bool (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_DestroyText",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Text *text)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/TtfText.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_CloseFont",
+      "header": "SDL_ttf.h",
+      "signature": "void (TTF_Font *font)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/Font.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_Quit",
+      "header": "SDL_ttf.h",
+      "signature": "void (void)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "TTF_WasInit",
+      "header": "SDL_ttf.h",
+      "signature": "int (void)",
+      "native": "src/SdlSharp.Ttf/Native/Ttf.cs",
+      "managedReferences": [
+        "src/SdlSharp.Ttf/SdlTtf.cs"
+      ],
+      "status": "managed-reference"
+    }
+  ]
+}

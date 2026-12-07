@@ -1,0 +1,952 @@
+{
+  "library": "SDL3_mixer",
+  "version": "3.2.4",
+  "redistVersion": "1.0.2",
+  "counts": {
+    "managed-reference": 94
+  },
+  "headerSha256": "86b58c4d19e67637b7365261b567403ce63a2c137be9ab491ee2e71e8645038d",
+  "functions": [
+    {
+      "symbol": "MIX_Version",
+      "header": "SDL_mixer.h",
+      "signature": "int (void)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_Init",
+      "header": "SDL_mixer.h",
+      "signature": "bool (void)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_Quit",
+      "header": "SDL_mixer.h",
+      "signature": "void (void)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetNumAudioDecoders",
+      "header": "SDL_mixer.h",
+      "signature": "int (void)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetAudioDecoder",
+      "header": "SDL_mixer.h",
+      "signature": "const char * (int index)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateMixerDevice",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Mixer * (SDL_AudioDeviceID devid, const SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateMixer",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Mixer * (const SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_DestroyMixer",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetMixerProperties",
+      "header": "SDL_mixer.h",
+      "signature": "SDL_PropertiesID (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetMixerFormat",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs",
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LockMixer",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_UnlockMixer",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadAudio_IO",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, SDL_IOStream *io, bool predecode, bool closeio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadAudio",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, const char *path, bool predecode)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadAudioNoCopy",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, const void *data, size_t datalen, bool free_when_done)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadAudioWithProperties",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadRawAudio_IO",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, SDL_IOStream *io, const SDL_AudioSpec *spec, bool closeio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadRawAudio",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, const void *data, size_t datalen, const SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_LoadRawAudioNoCopy",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, const void *data, size_t datalen, const SDL_AudioSpec *spec, bool free_when_done)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateSineWaveAudio",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Mixer *mixer, int hz, float amplitude, Sint64 ms)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetAudioProperties",
+      "header": "SDL_mixer.h",
+      "signature": "SDL_PropertiesID (MIX_Audio *audio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetAudioDuration",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Audio *audio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetAudioFormat",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Audio *audio, SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_DestroyAudio",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Audio *audio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateTrack",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Track * (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_DestroyTrack",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackProperties",
+      "header": "SDL_mixer.h",
+      "signature": "SDL_PropertiesID (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackMixer",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Mixer * (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackAudio",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, MIX_Audio *audio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackAudioStream",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, SDL_AudioStream *stream)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackIOStream",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, SDL_IOStream *io, bool closeio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackRawIOStream",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, SDL_IOStream *io, const SDL_AudioSpec *spec, bool closeio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_TagTrack",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, const char *tag)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_UntagTrack",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Track *track, const char *tag)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackTags",
+      "header": "SDL_mixer.h",
+      "signature": "char ** (MIX_Track *track, int *count)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTaggedTracks",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Track ** (MIX_Mixer *mixer, const char *tag, int *count)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackPlaybackPosition",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, Sint64 frames)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackPlaybackPosition",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackFadeFrames",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackLoops",
+      "header": "SDL_mixer.h",
+      "signature": "int (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackLoops",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, int num_loops)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackAudio",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Audio * (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackAudioStream",
+      "header": "SDL_mixer.h",
+      "signature": "SDL_AudioStream * (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackRemaining",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_TrackMSToFrames",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Track *track, Sint64 ms)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_TrackFramesToMS",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Track *track, Sint64 frames)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_AudioMSToFrames",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Audio *audio, Sint64 ms)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_AudioFramesToMS",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (MIX_Audio *audio, Sint64 frames)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerAudio.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_MSToFrames",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (int sample_rate, Sint64 ms)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_FramesToMS",
+      "header": "SDL_mixer.h",
+      "signature": "Sint64 (int sample_rate, Sint64 frames)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/SdlMixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_PlayTrack",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, SDL_PropertiesID options)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_PlayTag",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, const char *tag, SDL_PropertiesID options)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_PlayAudio",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, MIX_Audio *audio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_StopTrack",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, Sint64 fade_out_frames)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_StopAllTracks",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, Sint64 fade_out_ms)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_StopTag",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, const char *tag, Sint64 fade_out_ms)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_PauseTrack",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_PauseAllTracks",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_PauseTag",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, const char *tag)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_ResumeTrack",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_ResumeAllTracks",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_ResumeTag",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, const char *tag)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_TrackPlaying",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_TrackPaused",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetMixerGain",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, float gain)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetMixerGain",
+      "header": "SDL_mixer.h",
+      "signature": "float (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackGain",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, float gain)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackGain",
+      "header": "SDL_mixer.h",
+      "signature": "float (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTagGain",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, const char *tag, float gain)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetMixerFrequencyRatio",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, float ratio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetMixerFrequencyRatio",
+      "header": "SDL_mixer.h",
+      "signature": "float (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackFrequencyRatio",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, float ratio)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrackFrequencyRatio",
+      "header": "SDL_mixer.h",
+      "signature": "float (MIX_Track *track)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackOutputChannelMap",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, const int *chmap, int count)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackStereo",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, const MIX_StereoGains *gains)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrack3DPosition",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, const MIX_Point3D *position)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetTrack3DPosition",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, MIX_Point3D *position)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateGroup",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Group * (MIX_Mixer *mixer)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_DestroyGroup",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_Group *group)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerGroup.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetGroupProperties",
+      "header": "SDL_mixer.h",
+      "signature": "SDL_PropertiesID (MIX_Group *group)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerGroup.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetGroupMixer",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_Mixer * (MIX_Group *group)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerGroup.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackGroup",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, MIX_Group *group)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackStoppedCallback",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, MIX_TrackStoppedCallback cb, void *userdata)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackRawCallback",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, MIX_TrackMixCallback cb, void *userdata)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetTrackCookedCallback",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Track *track, MIX_TrackMixCallback cb, void *userdata)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerTrack.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetGroupPostMixCallback",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Group *group, MIX_GroupMixCallback cb, void *userdata)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/MixerGroup.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_SetPostMixCallback",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_Mixer *mixer, MIX_PostMixCallback cb, void *userdata)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_Generate",
+      "header": "SDL_mixer.h",
+      "signature": "int (MIX_Mixer *mixer, void *buffer, int buflen)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/Mixer.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateAudioDecoder",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_AudioDecoder * (const char *path, SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/AudioDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_CreateAudioDecoder_IO",
+      "header": "SDL_mixer.h",
+      "signature": "MIX_AudioDecoder * (SDL_IOStream *io, bool closeio, SDL_PropertiesID props)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/AudioDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_DestroyAudioDecoder",
+      "header": "SDL_mixer.h",
+      "signature": "void (MIX_AudioDecoder *audiodecoder)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/AudioDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetAudioDecoderProperties",
+      "header": "SDL_mixer.h",
+      "signature": "SDL_PropertiesID (MIX_AudioDecoder *audiodecoder)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/AudioDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_GetAudioDecoderFormat",
+      "header": "SDL_mixer.h",
+      "signature": "bool (MIX_AudioDecoder *audiodecoder, SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/AudioDecoder.cs"
+      ],
+      "status": "managed-reference"
+    },
+    {
+      "symbol": "MIX_DecodeAudio",
+      "header": "SDL_mixer.h",
+      "signature": "int (MIX_AudioDecoder *audiodecoder, void *buffer, int buflen, const SDL_AudioSpec *spec)",
+      "native": "src/SdlSharp.Mixer/Native/Mixer.cs",
+      "managedReferences": [
+        "src/SdlSharp.Mixer/AudioDecoder.cs"
+      ],
+      "status": "managed-reference"
+    }
+  ]
+}
