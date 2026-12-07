@@ -86,11 +86,11 @@ The November 13 promotion also verified the Release build, both regression suite
 - [ ] Record runtime results for each architecture claimed by the managed release; the current CI matrix does not exercise every native package RID.
 - [x] Update package-facing README/migration guidance for .NET 10 and the intentional alpha API breaks (disposable camera frames, locks/maps, guarded events, strict GUID/time handling, and ImGui ownership).
 - [x] Configure and verify the GitHub `nuget` environment and the active NuGet trusted publisher for all five managed package IDs (`SdlSharp`, `SdlSharp.Image`, `SdlSharp.Ttf`, `SdlSharp.Mixer`, `SdlSharp.ImGui`).
-- [ ] Approve the preview version and perform the first authorized publish; the live OIDC exchange and package upload remain untested. See the [release instructions](docs/releasing.md).
+- [x] Approve the preview version and perform the first authorized publish (`1.0.0-preview.2` published via [Release SDL3 packages #2](https://github.com/panopticoncentral/sdl-sharp/actions/runs/47749704307)). See the [release instructions](docs/releasing.md).
 
 ## Follow-up scope
 
 - [ ] Linux `imgui_sharp` native packaging and runtime validation remain in the sibling `imgui-sharp-native` project. The current native package supplies Windows and macOS RIDs.
 - [x] Add `SdlSharp.Image`, `SdlSharp.Ttf`, and `SdlSharp.Mixer` to the NuGet trusted publisher allowlist before the first release containing the satellite packages.
 
-No managed package is published by this review. The native dependencies are publicly available; the outstanding release work concerns this managed branch and its platform validation.
+Preview packages (`1.0.0-preview.2`) are published on NuGet.org; remaining pre-GA work is interactive/hardware platform validation above.

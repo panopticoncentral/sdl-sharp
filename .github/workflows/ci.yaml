@@ -101,5 +101,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: managed-packages
-          path: packages/*.nupkg
+          path: |
+            packages/*.nupkg
+            packages/*.snupkg
           if-no-files-found: error
